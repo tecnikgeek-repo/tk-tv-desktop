@@ -1,4 +1,4 @@
-# Pubblica una versione di tk-tv per Windows: chi ce l'ha installata la riceve con l'aggiornamento automatico.
+﻿# Pubblica una versione di tk-tv per Windows: chi ce l'ha installata la riceve con l'aggiornamento automatico.
 # Uso:  powershell -ExecutionPolicy Bypass -File release\publish.ps1 -Notes "Novita 1|Novita 2"
 # Prerequisiti: VERSION alzata in tktv\__init__.py e commit fatto.
 # Mac e Linux hanno manifest e script loro: release/publish_mac.sh e release\publish_linux.ps1.
@@ -37,13 +37,10 @@ if (-not (Test-Path $update) -or -not (Test-Path $install)) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Build fallita' }
 }
-# 'windows-zip' = aggiornamento automatico, 'windows-install' = ZIP di installazione per nuovi PC
+# 'windows-zip' = aggiornamento automatico, 'windows-install' = ZIP di installazione per nuovi PC (download
+# «Windows» della vetrina). Niente più setup.exe ('windows'): Controllo intelligente delle app lo blocca
 $assets = @(@{ key = 'windows-zip'; file = (Resolve-Path $update).Path },
             @{ key = 'windows-install'; file = (Resolve-Path $install).Path })
-# installazione .exe: e' il download «Windows» della vetrina (pietrodefilippis.it/scarica-programma/...)
-$setupWin = "dist\tk-tv-setup-$version.exe"
-if (-not (Test-Path $setupWin)) { throw "Manca l'installazione ${setupWin}: rifai installer\build.ps1" }
-$assets += @{ key = 'windows'; file = (Resolve-Path $setupWin).Path }
 
 # --- manifest
 $manifest = [ordered]@{
@@ -106,8 +103,10 @@ git push $gitRemote "v$version"
 if ($LASTEXITCODE -ne 0) { throw "Invio del tag v$version a GitHub non riuscito" }
 }
 
-# --- cartella tk-app di Dropbox: solo l'ultima versione
-Get-ChildItem $tkApp -Filter "$slug-*.zip" | Where-Object { $_.Name -ne "$slug-$version.zip" } | Remove-Item -Force
-Get-ChildItem $tkApp -Filter 'tk-tv-setup-*.exe' | Where-Object { $_.Name -ne "tk-tv-setup-$version.exe" } | Remove-Item -Force
-Copy-Item $install, "dist\tk-tv-setup-$version.exe" $tkApp -Force
+# --- cartella Dropbox: Windows\tk-tv-<versione>-windows.zip (ZIP di installazione), solo l'ultima versione;
+#     Mac e Linux hanno pubblicazioni loro (release/publish_mac.sh, release\publish_linux.ps1)
+New-Item -ItemType Directory -Force $tkApp | Out-Null
+Get-ChildItem $tkApp -File | Remove-Item -Force
+Copy-Item $install "$tkApp\tk-tv-$version-windows.zip" -Force
+& robocopy $root (Join-Path (Split-Path $tkApp -Parent) 'progetto') /MIR /NFL /NDL /NJH /NJS /NP /XD .venv .venv-mac .venv-linux build dist __pycache__ .git vlc /XF *.pyc | Out-Null
 Write-Host "== tk-tv $version pubblicato: chi ce l'ha installato lo ricevera al prossimo avvio (entro 12 ore)."

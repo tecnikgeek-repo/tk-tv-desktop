@@ -212,37 +212,6 @@ $installZip = Join-Path $dist "tk-tv-player-windows-$version.zip"
 & $hostPy -c $zipCode $installRoot $installZip
 if ($LASTEXITCODE -ne 0) { throw 'Creazione ZIP di installazione fallita' }
 
-# --- installer exe (stesso modello di tk-pdf: setup.cs = strumenti\tk-setup.cs); contiene il pacchetto di aggiornamento
-$csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$sizeKb = [int]((Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
-$map = [ordered]@{
-    NAME = 'tk-tv'
-    SLUG = 'tk-tv-player'
-    TAGLINE = 'la TV in diretta della tua playlist M3U'
-    SUBDIR = ''
-    DATADIR = ''
-    ICON = 'tk-tv.ico'
-    ACCENT = '#e11d48'
-    UNINSTALL = 'app'
-    UNINSTALLKEY = 'tk-tv-player'
-    LNK = 'tk-tv'
-    LEGACYLNK = 'TK TV;tkTV'
-    LAUNCHSCHEMA = '4'
-    ITEMS = 'python;tktv;assets;vlc;licenze'
-    VERSION = $version
-    SIZEKB = "$sizeKb"
-}
-$setupSrc = Get-Content "$PSScriptRoot\setup.cs" -Raw -Encoding UTF8
-foreach ($k in $map.Keys) { $setupSrc = $setupSrc.Replace("@@$k@@", [string]$map[$k]) }
-$genSrc = Join-Path $stageRoot 'setup.cs'
-[IO.File]::WriteAllText($genSrc, $setupSrc, (New-Object Text.UTF8Encoding($true)))
-$setupExe = Join-Path $dist "tk-tv-setup-$version.exe"
-& $csc /nologo /optimize+ /target:winexe /platform:anycpu /win32icon:"$root\assets\tk-tv.ico" `
-    /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Core.dll `
-    /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll `
-    /resource:"$updateZip",payload.zip /out:"$setupExe" $genSrc
-if ($LASTEXITCODE -ne 0) { throw 'Compilazione installer fallita' }
-Write-Host "   installer: $setupExe ($([math]::Round((Get-Item $setupExe).Length/1MB,1)) MB)"
 
 $sizeMb = [math]::Round((Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 Remove-Item $stageRoot -Recurse -Force
