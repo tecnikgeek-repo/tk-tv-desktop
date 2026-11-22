@@ -174,8 +174,18 @@ def is_dash(channel):
     return ".mpd" in channel.url.lower()
 
 
+def passa_dal_proxy(channel):
+    """Canali che il tk-tv-server ritrasmette da sé (canali.php: Rai e altri). Il server consegna circa 3 Mbit/s
+    per collegamento: il 1080p (5,3 Mbit/s) arriva più lento di quanto dura e il video va a scatti (12 fotogrammi
+    al secondo su 25, misurato su Rai 3 il 22/11/2026). Il 720p ci sta, come sceglie da sé il browser."""
+    return "canali.php" in channel.url.lower()
+
+
 def media_options(channel):
-    return [f":http-user-agent={channel.user_agent or DEFAULT_UA}", ":http-reconnect", ":network-caching=2000"]
+    opts = [f":http-user-agent={channel.user_agent or DEFAULT_UA}", ":http-reconnect", ":network-caching=2000"]
+    if passa_dal_proxy(channel):
+        opts.append(":adaptive-maxheight=720")
+    return opts
 
 
 def needs_dashfix(channel):
