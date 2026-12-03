@@ -103,6 +103,7 @@ echo "== dmg"
 STAGE="$(mktemp -d)"
 ditto "$APP" "$STAGE/TK TV.app"
 ln -s /Applications "$STAGE/Applicazioni"
+cp "mac/Come installare tk-tv.pdf" "$STAGE/"  # guida con i passi, da librerie/guida_installa.py ... mac
 cp mac/LEGGIMI.txt "$STAGE/Leggimi - primo avvio.txt"
 DMG="dist/tk-tv-player-mac-$VERSION-$ARCH.dmg"
 hdiutil create -quiet -volname "tk-tv $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
