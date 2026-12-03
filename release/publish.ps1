@@ -66,7 +66,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Firma del manifest non riuscita: niente pubbli
 
 # --- upload: prima i file, per ultimo il manifest (cosi nessuno scarica file mancanti)
 Write-Host "   caricamento sul server..."
-ssh -F $sshConfig pietrodefilippis "mkdir -p ~/$remoteDir/old"
+ssh -n -F $sshConfig pietrodefilippis "mkdir -p ~/$remoteDir/old"
 foreach ($a in $assets) {
     scp -q -F $sshConfig $a.file "pietrodefilippis:~/$remoteDir/"
     if ($LASTEXITCODE -ne 0) { throw "Upload fallito: $($a.file)" }
@@ -79,7 +79,7 @@ cd ~/__DIR__ && move=; for f in __SLUG__-* tk-tv-setup-*; do keep=0; for k in __
 '@
 # NB: niente virgolette doppie nel comando remoto: PowerShell 5 le toglie passando l'argomento a ssh
 $remote = $remote.Replace('__DIR__', $remoteDir).Replace('__NAMES__', $names).Replace('__SLUG__', $slug).Trim()
-ssh -F $sshConfig pietrodefilippis $remote
+ssh -n -F $sshConfig pietrodefilippis $remote
 if ($LASTEXITCODE -ne 0) { throw 'Attivazione del manifest sul server fallita' }
 
 # --- verifica pubblica
