@@ -36,20 +36,9 @@ def paint_live_tv(p, rect, color):
 
 
 def render_icon(size):
-    img = QImage(size, size, QImage.Format.Format_ARGB32)
-    img.fill(Qt.GlobalColor.transparent)
-    p = QPainter(img)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    s = size / 256.0
-    grad = QLinearGradient(QPointF(0, 0), QPointF(size, size))
-    grad.setColorAt(0, QColor("#e11d48"))
-    grad.setColorAt(1, QColor("#be123c"))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(grad)
-    p.drawRoundedRect(QRectF(8 * s, 8 * s, 240 * s, 240 * s), 56 * s, 56 * s)
-    paint_live_tv(p, QRectF(40 * s, 36 * s, 176 * s, 176 * s), "#ffffff")
-    p.end()
-    return img
+    """L'icona del programma (QImage)."""
+    from tktv.icona_app import immagine
+    return immagine(size)
 
 
 def app_icon():
@@ -60,20 +49,8 @@ def app_icon():
 
 
 def badge_pixmap(size, radius=12):
-    """Riquadro con gradiente accent e simbolo TV bianco (usato nelle testate)."""
-    ratio = 2
-    img = QImage(size * ratio, size * ratio, QImage.Format.Format_ARGB32)
-    img.setDevicePixelRatio(ratio)
-    img.fill(Qt.GlobalColor.transparent)
-    p = QPainter(img)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    grad = QLinearGradient(QPointF(0, 0), QPointF(size, size))
-    grad.setColorAt(0, QColor("#e11d48"))
-    grad.setColorAt(1, QColor("#be123c"))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(grad)
-    p.drawRoundedRect(QRectF(0, 0, size, size), radius, radius)
-    m = size * 0.2
-    paint_live_tv(p, QRectF(m, m, size - 2 * m, size - 2 * m), "#ffffff")
-    p.end()
+    """L'icona del programma per testate e finestre."""
+    from tktv.icona_app import immagine
+    img = immagine(size * 2)
+    img.setDevicePixelRatio(2)
     return QPixmap.fromImage(img)

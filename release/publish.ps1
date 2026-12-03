@@ -12,12 +12,12 @@ Set-Location $root
 # con -File PowerShell unisce piu valori in una stringa: le novita si separano con |
 $noteList = @($Notes -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $version = (Select-String -Path 'tktv\__init__.py' -Pattern 'VERSION = "(.+)"').Matches[0].Groups[1].Value
-$sshConfig = 'C:\Users\TecnikGeek\Dropbox\CLAUDE\fleet\ssh-config'
+$sshConfig = "$env:USERPROFILE\Dropbox\CLAUDE\fleet\ssh-config"
 $slug = 'tk-tv-player-windows'
 $remoteDir = "public_html/updates/$slug"
 $baseUrl = "https://pietrodefilippis.it/updates/$slug"
 $manifestUrl = "https://pietrodefilippis.it/updates/$slug.json"
-$tkApp = 'C:\Users\TecnikGeek\Dropbox\CLAUDE\tk-software\tk-tv\Windows'
+$tkApp = "$env:USERPROFILE\Dropbox\CLAUDE\tk-software\tk-tv\Windows"
 Write-Host "== Pubblicazione tk-tv $version"
 
 if (git status --porcelain) { throw 'Ci sono modifiche non committate: fai commit prima di pubblicare' }
@@ -61,7 +61,7 @@ $manifestFile = Join-Path $env:TEMP "$slug.json"
 [IO.File]::WriteAllText($manifestFile, ($manifest | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
 # firma del manifest (chiave segreta solo su questo PC): senza firma valida tk-tv non installa l'aggiornamento.
 # Lo slug e' il nome del manifest (tk-tv-player-windows): e' quello che usa updater.SLUG nel programma.
-& python -I "C:\Users\TecnikGeek\Dropbox\CLAUDE\tk-software\librerie\firma_aggiornamenti.py" firma --slug $slug $manifestFile
+& python -I "$env:USERPROFILE\Dropbox\CLAUDE\tk-software\librerie\firma_aggiornamenti.py" firma --slug $slug $manifestFile
 if ($LASTEXITCODE -ne 0) { throw 'Firma del manifest non riuscita: niente pubblicazione' }
 
 # --- upload: prima i file, per ultimo il manifest (cosi nessuno scarica file mancanti)
