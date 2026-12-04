@@ -224,28 +224,6 @@ class SettingsPage(QWidget):
         lay5.addWidget(stats_txt)
         col.addWidget(card5)
 
-        # caffè: sempre ben visibile nelle Impostazioni (come la card «Offrimi un caffè» dei plugin TK)
-        card4, lay4 = _card()
-        self.coffee_card = card4  # nascosta a chi ha già donato (vedi showEvent)
-        card4.setFixedWidth(620)
-        lab = QLabel("OFFRIMI UN CAFFÈ")
-        lab.setStyleSheet(f"color:{S.AMBER}; font-size:12px; font-weight:800; letter-spacing:1px;")
-        lay4.addWidget(lab)
-        row4 = QHBoxLayout()
-        row4.setSpacing(16)
-        txt = QLabel(f"{APP_TITLE} è gratis. Se ti è utile, un caffè mi aiuta a migliorarlo e a crearne altri.")
-        txt.setWordWrap(True)
-        txt.setObjectName("soft")
-        row4.addWidget(txt, 1)
-        from tktv.tk_licenza_qt import pulsante_caffe
-        coffee = pulsante_caffe(pro.licenza())
-        if coffee is not None:
-            coffee.setMinimumHeight(44)
-            coffee.setMinimumWidth(190)
-            row4.addWidget(coffee)
-        lay4.addLayout(row4)
-        col.addWidget(card4)
-
         col.addStretch(1)
         self.url.textChanged.connect(self._refresh_button)
         self._initial = ""
@@ -261,11 +239,8 @@ class SettingsPage(QWidget):
         QTimer.singleShot(0, self.url.setFocus)
 
     def showEvent(self, e):
-        # chi ha una chiave delle versioni vecchie ha già donato: niente caffè
         from tktv import pro
-        from tktv.tk_licenza_qt import ha_donato
         lic = pro.licenza()
-        self.coffee_card.setVisible(not ha_donato(lic))
         # la scelta sulle statistiche può arrivare dalla finestra di benvenuto dopo che la pagina è stata creata
         self.stats.blockSignals(True)
         self.stats.setChecked(bool(lic is not None and lic.consenso_statistiche()))
