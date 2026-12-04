@@ -50,7 +50,7 @@ class MainWindow(QMainWindow):
                   ("Le tue impostazioni", app_data_dir(), "Il link della tua lista resta solo su questo computer.")],
             url_sorgente=URL_SORGENTE, cartella_licenze=pro.cartella_licenze(),
             su_aggiornamenti=lambda: self.updates.check(manual=True),
-            pulsanti=[("Tastiera e mouse", tastiera)], parent=self)
+            pulsanti=[("Tastiera e mouse", tastiera)], altrove=("C'è anche per Android e iPhone", "https://pietrodefilippis.it/app/"), parent=self)
         return finestra["d"]
 
     def __init__(self):
