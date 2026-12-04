@@ -92,7 +92,7 @@ if ((Get-FileHash $vlcZip -Algorithm SHA256).Hash.ToLower() -ne $vlcSha) {
 # estratto ogni volta in una cartella nuova: nel pacchetto finisce solo ciò che sta nello ZIP verificato
 $vlcExtract = Join-Path $stageRoot 'vlc-ufficiale'
 New-Item -ItemType Directory -Force $vlcExtract | Out-Null
-& tar -xf $vlcZip -C $vlcExtract
+& "$env:SystemRoot\System32\tar.exe" -xf $vlcZip -C $vlcExtract
 if ($LASTEXITCODE -ne 0) { throw 'Estrazione di vendor\vlc.zip fallita' }
 $vlcSrc = Get-Item (Join-Path $vlcExtract "vlc-$vlcVer")
 $vlc = Join-Path $stage 'vlc'
@@ -189,7 +189,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Creazione ZIP di aggiornamento fallita' }
 # controllo: estratto come fa l'aggiornamento (tar), ogni file di VLC deve avere la stessa data dell'indice plugins.dat
 $check = Join-Path $stageRoot 'verifica-zip'
 New-Item -ItemType Directory -Force $check | Out-Null
-& tar -xf $updateZip -C $check 'vlc/*'
+& "$env:SystemRoot\System32\tar.exe" -xf $updateZip -C $check 'vlc/*'
 $stageLong = (Get-Item $stage).FullName  # $env:TEMP può essere in forma corta (TECNIK~1)
 $checkLong = (Get-Item $check).FullName
 $stale = @(Get-ChildItem "$stageLong\vlc" -Recurse -File | Where-Object {
