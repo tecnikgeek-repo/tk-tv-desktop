@@ -76,10 +76,10 @@ La lista può aprire solo indirizzi web e di streaming: niente file locali né r
 
 ## 📱 Anche sul telefono
 
-**tk-tv** c'è anche per Android, gratis e libera come questo programma:
+**tk-tv** c'è anche per Android e iPhone, gratis e libera come questo programma. Codice sorgente:
 [tk-tv-app](https://github.com/tecnikgeek-repo/tk-tv-app).
 
-<a href="https://github.com/tecnikgeek-repo/tk-tv-app"><img alt="tk-tv per Android" src="https://img.shields.io/badge/%F0%9F%93%B1%20%20tk--tv-per%20Android-e11d48?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="https://play.google.com/store/apps/details?id=it.pietrodefilippis.tktv"><img alt="Scarica da Google Play" src="https://img.shields.io/badge/Google%20Play-scarica%20gratis-01875f?style=for-the-badge&logo=googleplay&logoColor=white"></a> &nbsp; <a href="https://apps.apple.com/it/app/id6829889330"><img alt="Scarica da App Store" src="https://img.shields.io/badge/App%20Store-scarica%20gratis-0d96f6?style=for-the-badge&logo=appstore&logoColor=white"></a>
 
 ## 🔒 I tuoi dati
 
@@ -99,7 +99,7 @@ pubblicati dall'autore.
 
 ## 📥 Installazione
 
-- **Windows 10 / 11** — scarica l'installer `.exe` e avvialo. Non servono i permessi di amministratore.
+- **Windows 10 / 11** — scarica lo ZIP, estrailo e fai doppio clic su **«Installa tk-tv.cmd»**: si installa per te soltanto e si aggiunge al menu Start. Niente setup.exe: così il *Controllo intelligente delle app* di Windows 11 non ha nulla da bloccare.
 - **macOS** (Intel o Apple Silicon) — apri il `.dmg` e trascina l'app in *Applicazioni*. Al primo avvio: clic destro sull'app → *Apri*.
 - **Linux** (Ubuntu 22.04 o più recente, 64 bit) — scarica il file `.AppImage`, rendilo avviabile (*Proprietà → Esegui come programma*) e aprilo: si aggiunge da solo al menu delle applicazioni.
 
