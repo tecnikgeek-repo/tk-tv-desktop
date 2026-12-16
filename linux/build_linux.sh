@@ -111,6 +111,8 @@ TKTV_PROFILE=selftest QT_QPA_PLATFORM=offscreen timeout 90 "$OUT" --selftest "$S
 echo "   interfaccia OK"
 rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/tk-tv-player-selftest"
 
+bash linux/prova_x11.sh "$OUT" --selftest FOTO
+
 echo "== selftest video: riproduce qualche secondo di un video di prova generato ora"
 PROVA="build/prova.ts"
 # contenuto neutro: barre di prova, orologio che scorre e audio muto; H.264 come i canali (MPEG-2 se manca x264)
