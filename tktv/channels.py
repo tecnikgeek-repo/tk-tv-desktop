@@ -2,7 +2,7 @@
 import sys
 
 from PySide6.QtCore import QAbstractListModel, QEvent, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu,
     QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout, QWidget,
@@ -367,13 +367,9 @@ class SidebarDelegate(QStyledItemDelegate):
         box = QPainterPath()
         box.addRoundedRect(r, 12, 12)
         if selected:
-            g = QLinearGradient(r.topLeft(), r.topRight())
-            c1, c2 = QColor(S.ACCENT), QColor(S.ACCENT)
-            c1.setAlphaF(0.30)
-            c2.setAlphaF(0.04)
-            g.setColorAt(0, c1)
-            g.setColorAt(1, c2)
-            p.fillPath(box, g)
+            c1 = QColor(S.ACCENT)
+            c1.setAlphaF(0.16)
+            p.fillPath(box, c1)
             bar = QPainterPath()
             bar.addRoundedRect(QRectF(r.left(), r.top() + 10, 3.5, r.height() - 20), 1.75, 1.75)
             p.fillPath(bar, QColor(S.ACCENT))
@@ -385,10 +381,7 @@ class SidebarDelegate(QStyledItemDelegate):
         tp = QPainterPath()
         tp.addRoundedRect(tile, 9, 9)
         if selected:
-            tg = QLinearGradient(tile.topLeft(), tile.bottomRight())
-            tg.setColorAt(0, QColor(S.ACCENT))
-            tg.setColorAt(1, QColor(S.ACCENT_D))
-            p.fillPath(tp, tg)
+            p.fillPath(tp, QColor(S.ACCENT))
         else:
             p.fillPath(tp, QColor(S.NAVY3) if hover else QColor(S.NAVY2))
         p.setFont(S.icon_font(15))

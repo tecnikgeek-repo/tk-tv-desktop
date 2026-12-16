@@ -91,7 +91,8 @@ cd ~/__DIR__ && move=; for f in __SLUG__-*; do [ $f = __NAME__ ] || move=$move' 
 '@
 # NB: niente virgolette doppie nel comando remoto: PowerShell 5 le toglie passando l'argomento a ssh
 $remote = $remote.Replace('__DIR__', $remoteDir).Replace('__NAME__', $appName).Replace('__SLUG__', $slug).Trim()
-ssh -n -F $sshConfig pietrodefilippis $remote
+# niente output dal server: con l'uscita catturata ssh di Windows resta appeso
+ssh -n -F $sshConfig pietrodefilippis "( $remote ) >/dev/null 2>&1"
 if ($LASTEXITCODE -ne 0) { throw 'Attivazione del manifest sul server fallita' }
 
 # --- verifica pubblica

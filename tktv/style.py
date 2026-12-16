@@ -136,7 +136,7 @@ QMainWindow, #tkRoot {{ background: {NAVY}; }}
 QToolTip {{ background: {NAVY2}; color: {WHITE}; border: 1px solid {NAVY3}; padding: 4px 8px; }}
 
 #tkHeader {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {NAVY}, stop:0.6 {NAVY2}, stop:1 {NAVY3});
+    background: {NAVY};
     border-bottom: 1px solid {NAVY3};
 }}
 #tkTitle {{ font-size: 21px; font-weight: 800; color: {WHITE}; }}
@@ -198,7 +198,7 @@ QMenu::item:selected {{ background: {ACCENT}; }}
 
 QDialog {{ background: {NAVY}; }}
 QProgressBar {{ background: {NAVY2}; border: 0; border-radius: 4px; }}
-QProgressBar::chunk {{ border-radius: 4px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {NAVY3}, stop:1 {ACCENT}); }}
+QProgressBar::chunk {{ border-radius: 4px; background: {ACCENT}; }}
 QCheckBox {{ spacing: 8px; }}
 QMessageBox QLabel {{ color: {WHITE}; }}
 """
