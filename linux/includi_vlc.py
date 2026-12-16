@@ -32,13 +32,13 @@ import sys
 
 PACCHETTI_VLC = ["libvlc5", "libvlccore9", "vlc-plugin-base", "vlc-plugin-video-output", "libvlc-bin"]
 PACCHETTI_QT_XCB = ["libxcb-cursor0", "libxcb-icccm4", "libxcb-image0", "libxcb-keysyms1", "libxcb-render-util0",
-                    "libxcb-util1", "libxcb-shape0", "libxcb-xkb1", "libxkbcommon-x11-0",
+                    "libxcb-util1", "libxcb-shape0", "libxcb-xkb1", "libxkbcommon-x11-0", "libxkbcommon0",
                     "libxcb-xinerama0", "libxcb-xinput0"]
-# librerie di Qt sotto X11 da mettere nel pacchetto (le altre xcb sono di base)
+# librerie di Qt sotto X11 da mettere nel pacchetto (le altre xcb sono di base); libxkbcommon e libxkbcommon-x11
+# sempre insieme e della stessa versione: con quella del sistema Qt si blocca (Ubuntu 26.04)
 SO_QT_XCB = ["libxcb-cursor.so.0", "libxcb-icccm.so.4", "libxcb-image.so.0", "libxcb-keysyms.so.1",
-             "libxcb-render-util.so.0", "libxcb-util.so.1", "libxcb-shape.so.0", "libxcb-xkb.so.1", "libxkbcommon-x11.so.0",
-             "libxcb-xinerama.so.0",
-             "libxcb-xinput.so.0"]
+             "libxcb-render-util.so.0", "libxcb-util.so.1", "libxcb-shape.so.0", "libxcb-xkb.so.1",
+             "libxkbcommon-x11.so.0", "libxkbcommon.so.0", "libxcb-xinerama.so.0", "libxcb-xinput.so.0"]
 
 # Plugin VLC tenuti (nome senza «lib» e «_plugin.so»): flussi di rete (http/https/udp/rtp/rtsp/rtmp, HLS e DASH),
 # demuxer e decoder dei canali TV, sottotitoli, uscite video X11/OpenGL (finestra incorporata con set_xwindow),
