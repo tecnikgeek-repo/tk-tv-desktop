@@ -124,7 +124,7 @@ def ui_font():
     else:
         f = QFont(UI_FAMILY)
     if LINGUA == "zh":
-        f.setFamilies([f.family(), *CINESE])
+        f.setFamilies([*CINESE, f.family()])
     return f
 
 

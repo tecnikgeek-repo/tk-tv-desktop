@@ -643,7 +643,7 @@ TESTI = {
         "Le lien est enregistré uniquement sur ce {0}\xa0: il n'est envoyé à aucun serveur.",
         'El enlace se guarda solo en este {0}: no se envía a ningún servidor.',
         'Ссылка хранится только на этом {0} и не отправляется на серверы.',
-        '链接只保存在此{0}上，不会发送到任何服务器。',
+        '链接只保存在此{0}上，不会外传。',
     ),
     'App e pay TV a portata di clic (si aprono nel browser)': (
         'Apps and pay TV one click away (they open in your browser)',

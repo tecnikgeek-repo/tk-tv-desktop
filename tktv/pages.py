@@ -307,7 +307,7 @@ class SettingsPage(QWidget):
             a = self.lingua_menu.addAction(nome, lambda c=codice: self._lingua_scegli(c))
             a.setCheckable(True)
             a.setChecked(codice == attuale)
-        self.lingua_btn.setText(dict(nomi).get(attuale, attuale) + "  ▾")
+        self.lingua_btn.setText(dict(nomi).get(attuale, attuale) + "  ▼")
 
     def _lingua_scegli(self, codice):
         from tktv import lingua
