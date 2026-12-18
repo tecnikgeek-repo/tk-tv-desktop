@@ -29,8 +29,8 @@ subprocess.run([
     sys.executable, "-m", "nuitka", "--standalone", "--msvc=latest", "--assume-yes-for-downloads",
     "--enable-plugin=pyside6", "--include-package=tktv",
     "--include-module=vlc",
-    # niente installazione, disinstallazione e parti per Linux e Mac: nello Store ci pensa Windows
-    *(f"--nofollow-import-to=tktv.{x}" for x in ("zipsetup", "uninstall", "tk_linux", "tk_linux_qt", "macfs")),
+    # niente installazione, disinstallazione e parti per Linux e Mac (tk_linux lo importa updater.py): nello Store ci pensa Windows
+    *(f"--nofollow-import-to=tktv.{x}" for x in ("zipsetup", "uninstall", "tk_linux_qt", "macfs")),
     "--include-data-files=assets/tk-tv.ico=assets/tk-tv.ico", "--include-data-files=assets/tk-tv.png=assets/tk-tv.png",
     "--include-data-files=assets/tecnikgeek-logo.png=assets/tecnikgeek-logo.png",
     "--windows-console-mode=disable", "--windows-icon-from-ico=assets/tk-tv.ico",

@@ -33,7 +33,7 @@ jobs:
           foreach ($l in 'en','fr','es','ru','zh','it') {
             $env:TKTV_LINGUA = $l; $f = "$PWD\dist\lingua-$l.png"
             $p = Start-Process $exe -ArgumentList '--selftest',"`"$f`"" -PassThru
-            if (-not $p.WaitForExit(120000)) { throw "non risponde in $l" }
+            if (-not $p.WaitForExit(120000)) { Get-Content "$env:APPDATA\tk-tv-player-collaudo\errori.log" -ErrorAction SilentlyContinue | Write-Host; throw "non risponde in $l" }
             if (Test-Path "$f.err") { throw "libVLC non parte: $(Get-Content "$f.err")" }
             if (-not (Test-Path $f)) { throw "selftest fallito in $l" }
           }
