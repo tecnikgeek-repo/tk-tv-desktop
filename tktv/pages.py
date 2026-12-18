@@ -13,6 +13,8 @@ from tktv import APP_TITLE, AUTHOR_URL, VERSION
 from tktv import style as S
 from tktv.channels import Header, header_button
 from tktv.icon import badge_pixmap
+from tktv.lingua import T
+from tktv.ms_store import da_store
 from tktv.util import resource_path
 
 COMPUTER = "Mac" if sys.platform == "darwin" else "PC"
@@ -120,7 +122,7 @@ def _page_with_header(title, subtitle, on_back):
     root.setContentsMargins(0, 0, 0, 0)
     root.setSpacing(0)
     header = Header(title, subtitle)
-    back = header_button(S.ICO_BACK, "Indietro (Esc)")
+    back = header_button(S.ICO_BACK, T("Indietro") + " (Esc)")
     back.clicked.connect(on_back)
     header.row.insertWidget(0, back)
     root.addWidget(header)
@@ -145,7 +147,7 @@ class SettingsPage(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        page, self.header, self.back_btn, body = _page_with_header("Impostazioni", "Lista dei canali", self.back)
+        page, self.header, self.back_btn, body = _page_with_header(T("Impostazioni"), T("Lista dei canali"), self.back)
         QVBoxLayout(self).setContentsMargins(0, 0, 0, 0)
         self.layout().addWidget(page)
 
@@ -172,13 +174,13 @@ class SettingsPage(QWidget):
 
         card, lay = _card()
         card.setFixedWidth(620)
-        lay.addLayout(_card_label("Link della tua lista", S.ICO_LINK))
+        lay.addLayout(_card_label(T("Link della tua lista"), S.ICO_LINK))
         row = QHBoxLayout()
         self.url = QLineEdit()
         self.url.setPlaceholderText("http://…/playlist.m3u")
         self.url.returnPressed.connect(self._save)
-        browse = QPushButton("Sfoglia…")
-        browse.setToolTip(f"Scegli un file .m3u sul {COMPUTER}")
+        browse = QPushButton(T("Sfoglia…"))
+        browse.setToolTip(T("Scegli un file .m3u sul {0}", COMPUTER))
         browse.clicked.connect(self._browse)
         row.addWidget(self.url, 1)
         row.addWidget(browse)
@@ -188,7 +190,7 @@ class SettingsPage(QWidget):
         self.error.setWordWrap(True)
         self.error.hide()
         lay.addWidget(self.error)
-        self.ok = QPushButton("Carica canali")
+        self.ok = QPushButton(T("Carica canali"))
         self.ok.setObjectName("accent")
         self.ok.setMinimumHeight(46)
         self.ok.clicked.connect(self._save)
@@ -200,19 +202,20 @@ class SettingsPage(QWidget):
 
         card3, lay3 = _card()
         card3.setFixedWidth(620)
-        lay3.addLayout(_card_label("All'avvio", S.ICO_HISTORY))
-        self.resume = QCheckBox("Riparti dall'ultimo canale che stavi guardando")
+        lay3.addLayout(_card_label(T("All'avvio"), S.ICO_HISTORY))
+        self.resume = QCheckBox(T("Riparti dall'ultimo canale che stavi guardando"))
         from tktv.tk_licenza_qt import stile_casella
         self.resume.setStyleSheet(stile_casella())   # casella ben visibile su fondo scuro, come quella delle statistiche
         self.resume.setCursor(Qt.CursorShape.PointingHandCursor)
         self.resume.toggled.connect(self.resume_changed)
         lay3.addWidget(self.resume)
         col.addWidget(card3)
+        col.addWidget(self._lingua())
 
         # statistiche anonime: solo col consenso (lo stesso della finestra di benvenuto)
         card5, lay5 = _card()
         card5.setFixedWidth(620)
-        lay5.addLayout(_card_label("Privacy", S.ICO_INFO))
+        lay5.addLayout(_card_label(T("Privacy"), S.ICO_INFO))
         from tktv import pro
         self.stats = pro.casella_statistiche()
         self.stats.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -232,8 +235,8 @@ class SettingsPage(QWidget):
         self._initial = url
         self.url.setText(url)
         self.back_btn.setVisible(can_go_back)
-        self.lead.setText("Modifica il link della tua lista quando vuoi" if url
-                          else "Inserisci il link della tua lista M3U per iniziare")
+        self.lead.setText(T("Modifica il link della tua lista quando vuoi") if url
+                          else T("Inserisci il link della tua lista M3U per iniziare"))
         self.set_loading(False)
         self.set_error(error)
         QTimer.singleShot(0, self.url.setFocus)
@@ -256,7 +259,7 @@ class SettingsPage(QWidget):
         self.ok.setEnabled(not loading)
         self.url.setEnabled(not loading)
         if loading:
-            self.ok.setText("Caricamento dei canali…")
+            self.ok.setText(T("Caricamento dei canali…"))
         else:
             self._refresh_button()
 
@@ -269,27 +272,71 @@ class SettingsPage(QWidget):
             return
         url = self.url.text().strip()
         if self._initial and url == self._initial.strip():
-            self.ok.setText("Ricarica canali")
+            self.ok.setText(T("Ricarica canali"))
         elif self._initial:
-            self.ok.setText("Salva e ricarica")
+            self.ok.setText(T("Salva e ricarica"))
         else:
-            self.ok.setText("Carica canali")
+            self.ok.setText(T("Carica canali"))
+
+    def _lingua(self):
+        """Card «Lingua»: automatica (quella di Windows) o una delle lingue del programma, vale dalla prossima apertura."""
+        from PySide6.QtWidgets import QMenu
+        from tktv import lingua
+        card, lay = _card()
+        card.setFixedWidth(620)
+        lay.addLayout(_card_label(T("Lingua"), S.ICO_LANG))
+        self.lingua_btn = QPushButton()
+        self.lingua_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.lingua_menu = QMenu(self.lingua_btn)
+        self.lingua_btn.setMenu(self.lingua_menu)
+        self.lingua_nota = QLabel("")
+        self.lingua_nota.setObjectName("soft")
+        self.lingua_nota.setWordWrap(True)
+        self.lingua_nota.hide()
+        lay.addWidget(self.lingua_btn, 0, Qt.AlignmentFlag.AlignLeft)
+        lay.addWidget(self.lingua_nota)
+        self._lingua_aggiorna(lingua.scelta())
+        return card
+
+    def _lingua_aggiorna(self, attuale):
+        from tktv import lingua
+        nomi = (("auto", T("Automatica (lingua di {0})", SISTEMA)),) + lingua.LINGUE
+        self.lingua_menu.clear()
+        for codice, nome in nomi:
+            a = self.lingua_menu.addAction(nome, lambda c=codice: self._lingua_scegli(c))
+            a.setCheckable(True)
+            a.setChecked(codice == attuale)
+        self.lingua_btn.setText(dict(nomi).get(attuale, attuale) + "  ▾")
+
+    def _lingua_scegli(self, codice):
+        from tktv import lingua
+        if codice == lingua.scelta():
+            return
+        lingua.scegli(codice)
+        self._lingua_aggiorna(codice)
+        # il messaggio nella lingua appena scelta, così lo capisce chi l'ha scelta
+        self.lingua_nota.setText(lingua.in_lingua("La lingua cambia alla prossima apertura di tk-tv.",
+                                                  lingua.effettiva(codice)))
+        self.lingua_nota.show()
 
     def _come_funziona(self):
         """Card «Come funziona»: tre passi affiancati al posto della vecchia nota in grigio."""
         card, lay = _card()
         card.setFixedWidth(620)
-        lay.addLayout(_card_label("Come funziona", S.ICO_INFO))
+        lay.addLayout(_card_label(T("Come funziona"), S.ICO_INFO))
         riga = QHBoxLayout()
         riga.setSpacing(12)
-        riga.addWidget(_passo(S.ICO_LINK, "Incolla il link", "Il link della tua lista, in formato .m3u o .m3u8."), 1)
-        riga.addWidget(_passo(S.ICO_FOLDER, "Oppure un file", f"Hai la lista salvata? Scegli il file .m3u sul {COMPUTER}."), 1)
-        riga.addWidget(_passo(S.ICO_LOCK, "Resta solo qui", f"Il link è salvato solo su questo {COMPUTER}: non va a nessun server."), 1)
+        riga.addWidget(_passo(S.ICO_LINK, T("Incolla il link"), T("Il link della tua lista, in formato .m3u o .m3u8.")), 1)
+        riga.addWidget(_passo(S.ICO_FOLDER, T("Oppure un file"),
+                              T("Hai la lista salvata? Scegli il file .m3u sul {0}.", COMPUTER)), 1)
+        riga.addWidget(_passo(S.ICO_LOCK, T("Resta solo qui"),
+                              T("Il link è salvato solo su questo {0}: non va a nessun server.", COMPUTER)), 1)
         lay.addLayout(riga)
         return card
 
     def _browse(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Scegli la playlist", "", "Playlist (*.m3u *.m3u8);;Tutti i file (*)")
+        path, _ = QFileDialog.getOpenFileName(self, T("Scegli la playlist"), "",
+                                              T("Playlist (*.m3u *.m3u8);;Tutti i file (*)"))
         if path:
             self.url.setText(path)
 
@@ -308,19 +355,19 @@ class SettingsPage(QWidget):
 
 # ---------------------------------------------------------------- Informazioni
 SHORTCUTS = [
-    ("Clic sulla tessera / Invio", "Guarda il canale"),
-    ("Clic destro", "Aggiungi o togli dai preferiti"),
-    ("⌘F" if sys.platform == "darwin" else "Ctrl+F", "Cerca un canale"),
-    ("↑ ↓  ·  PagSu PagGiù", "Canale precedente / successivo"),
-    ("Numeri", "Vai al canale con quel numero"),
-    ("F  ·  F11  ·  doppio clic", "Schermo intero"),
-    ("Spazio", "Pausa / riprendi"),
-    ("M  ·  rotellina  ·  + −", "Muto e volume"),
-    ("R", "Aggiorna il flusso"),
-    ("P", "Aggiungi/togli dai preferiti"),
-    ("T", "Timer di spegnimento: 30, 60, 90, 120 minuti"),
-    ("A", "Lingua dell'audio (canali con più lingue)"),
-    ("Esc", "Esci da schermo intero / torna ai canali"),
+    (T("Clic sulla tessera / Invio"), T("Guarda il canale")),
+    (T("Clic destro"), T("Aggiungi o togli dai preferiti")),
+    ("⌘F" if sys.platform == "darwin" else "Ctrl+F", T("Cerca un canale")),
+    (T("↑ ↓  ·  PagSu PagGiù"), T("Canale precedente / successivo")),
+    (T("Numeri"), T("Vai al canale con quel numero")),
+    (T("F  ·  F11  ·  doppio clic"), T("Schermo intero")),
+    (T("Spazio"), T("Pausa / riprendi")),
+    (T("M  ·  rotellina  ·  + −"), T("Muto e volume")),
+    ("R", T("Aggiorna il flusso")),
+    ("P", T("Aggiungi/togli dai preferiti")),
+    ("T", T("Timer di spegnimento: 30, 60, 90, 120 minuti")),
+    ("A", T("Lingua dell'audio (canali con più lingue)")),
+    ("Esc", T("Esci da schermo intero / torna ai canali")),
 ]
 
 
@@ -330,7 +377,7 @@ class InfoPage(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        page, self.header, self.back_btn, body = _page_with_header("Informazioni", f"{APP_TITLE} per {SISTEMA}", self.back)
+        page, self.header, self.back_btn, body = _page_with_header(T("Informazioni"), T("{0} per {1}", APP_TITLE, SISTEMA), self.back)
         QVBoxLayout(self).setContentsMargins(0, 0, 0, 0)
         self.layout().addWidget(page)
 
@@ -352,15 +399,17 @@ class InfoPage(QWidget):
         ic.setPixmap(badge_pixmap(64, 18))
         top.addWidget(ic)
         t = QLabel(f"<div style='font-size:24px;font-weight:800'>{APP_TITLE}</div>"
-                   f"<div style='color:{S.GRAY300}'>Il player per la TV in diretta della tua lista M3U</div>")
+                   f"<div style='color:{S.GRAY300}'>{T('Il player per la TV in diretta della tua lista M3U')}</div>")
         top.addWidget(t, 1)
         lay.addLayout(top)
+        voci = [T("Canali raggruppati, generalisti in evidenza e preferiti"),
+                T("Loghi dei canali, ricerca istantanea e numero canale da tastiera"),
+                T("Preferiti, timer di spegnimento e lingua dell'audio")]
+        if not da_store():  # nella versione dello Store niente scorciatoie a servizi di terzi; gli aggiornamenti li fa lo Store
+            voci += [T("App e pay TV a portata di clic (si aprono nel browser)"),
+                     T("Si aggiorna da solo quando esce una nuova versione")]
         feats = QLabel("<ul style='margin-left:-20px; line-height:160%'>"
-                       "<li>Canali raggruppati, generalisti in evidenza e preferiti</li>"
-                       "<li>Loghi dei canali, ricerca istantanea e numero canale da tastiera</li>"
-                       "<li>Preferiti, timer di spegnimento e lingua dell'audio</li>"
-                       "<li>App e pay TV a portata di clic (si aprono nel browser)</li>"
-                       "<li>Si aggiorna da solo quando esce una nuova versione</li></ul>")
+                       + "".join(f"<li>{v}</li>" for v in voci) + "</ul>")
         feats.setObjectName("soft")
         feats.setWordWrap(True)
         lay.addWidget(feats)
@@ -368,7 +417,7 @@ class InfoPage(QWidget):
 
         # scorciatoie
         card, lay = _card()
-        lay.addLayout(_card_label("Tastiera e mouse", S.ICO_LIST))
+        lay.addLayout(_card_label(T("Tastiera e mouse"), S.ICO_LIST))
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
         grid.setVerticalSpacing(8)
@@ -387,7 +436,7 @@ class InfoPage(QWidget):
         # sidebar TecnikGeek
         card, lay = _card()
         card.setFixedWidth(280)
-        lab = QLabel("CREATO DA")
+        lab = QLabel(T("CREATO DA"))
         lab.setObjectName("cardLabel")
         lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(lab)
@@ -400,11 +449,11 @@ class InfoPage(QWidget):
         name = QLabel("<div style='font-size:18px;font-weight:800'>TecnikGeek</div>")
         name.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(name)
-        help_ = QLabel("Ti serve assistenza?")
+        help_ = QLabel(T("Ti serve assistenza?"))
         help_.setAlignment(Qt.AlignmentFlag.AlignCenter)
         help_.setObjectName("soft")
         lay.addWidget(help_)
-        contact = QPushButton("Contattami")
+        contact = QPushButton(T("Contattami"))
         contact.setObjectName("accent")
         contact.setMinimumHeight(44)
         contact.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -415,15 +464,15 @@ class InfoPage(QWidget):
 
         card, lay = _card()
         card.setFixedWidth(280)
-        lay.addLayout(_card_label("Informazioni", S.ICO_INFO))
+        lay.addLayout(_card_label(T("Informazioni"), S.ICO_INFO))
         self.info_grid = QGridLayout()
         self.info_grid.setVerticalSpacing(8)
         lay.addLayout(self.info_grid)
-        free = QLabel("Software libero · AGPL-3.0")
+        free = QLabel(T("Software libero · AGPL-3.0"))
         free.setObjectName("soft")
         free.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(free)
-        lic_btn = QPushButton("Licenze e codice sorgente")
+        lic_btn = QPushButton(T("Licenze e codice sorgente"))
         lic_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         lic_btn.clicked.connect(self._licenze)
         lay.addWidget(lic_btn)
@@ -433,9 +482,10 @@ class InfoPage(QWidget):
         if self.coffee_btn is not None:
             self.coffee_btn.setMinimumHeight(44)
             lay.addWidget(self.coffee_btn)
-        upd = QPushButton("Controlla aggiornamenti")
-        upd.clicked.connect(self.check_updates)
-        lay.addWidget(upd)
+        if not da_store():  # la versione dello Store la aggiorna Windows
+            upd = QPushButton(T("Controlla aggiornamenti"))
+            upd.clicked.connect(self.check_updates)
+            lay.addWidget(upd)
         side.addWidget(card)
         side.addStretch(1)
         self._fill_info()
@@ -450,11 +500,11 @@ class InfoPage(QWidget):
             vlc = engine.load()
             vlc_ver = vlc.libvlc_get_version().decode().split(" ")[0]
         except Exception:
-            vlc_ver = "non trovato"
+            vlc_ver = None
         rows = [
-            ("Versione", VERSION),
-            ("Licenza", "AGPL-3.0"),
-            ("Motore video", f"versione {vlc_ver}"),
+            (T("Versione"), VERSION),
+            (T("Licenza"), "AGPL-3.0"),
+            (T("Motore video"), T("versione {0}", vlc_ver) if vlc_ver else T("non trovato")),
             ("Python", platform.python_version()),
             _sistema_operativo(),
         ]

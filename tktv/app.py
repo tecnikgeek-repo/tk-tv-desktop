@@ -8,6 +8,8 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from tktv import APP_NAME, APP_TITLE, VERSION
+from tktv.lingua import LINGUA, T
+from tktv.ms_store import da_store
 from tktv.util import IS_LINUX, LINUX_DESKTOP_ID, app_data_dir
 
 
@@ -20,8 +22,8 @@ def _install_excepthook():
         except OSError:
             pass
         if QApplication.instance() is not None:
-            QMessageBox.warning(None, APP_TITLE, f"Si è verificato un errore imprevisto:\n\n{exc}\n\n"
-                                                 "Il dettaglio è stato salvato in errori.log.")
+            QMessageBox.warning(None, APP_TITLE, T("Si è verificato un errore imprevisto.\n\n"
+                                                   "Il dettaglio è stato salvato in errori.log."))
         else:
             sys.__excepthook__(exc_type, exc, tb)
 
@@ -60,6 +62,8 @@ def main():
     if "--warm-vlc" in sys.argv:
         from tktv.engine import warm_cli
         sys.exit(warm_cli())
+    if da_store() and any(a in sys.argv for a in ("--install-zip", "--uninstall", "--update-test")):
+        sys.exit(0)  # versione dello Store: installazione, disinstallazione e aggiornamenti li fa Windows
     if "--install-zip" in sys.argv:
         from tktv.zipsetup import run as install_from_zip
         sys.exit(install_from_zip(sys.argv))
@@ -72,6 +76,10 @@ def main():
     if "--selftest-video" in sys.argv:
         from tktv.selftest_video import run as selftest_video
         sys.exit(selftest_video(sys.argv))
+    if "--prova-store" in sys.argv:
+        from tktv.prova_store import run as prova_store
+        i = sys.argv.index("--prova-store")
+        sys.exit(prova_store(sys.argv[i + 1], sys.argv[i + 2]))
 
     _install_excepthook()
     app, win = build(sys.argv)
@@ -102,7 +110,7 @@ def main():
     win.show()
     from tktv import engine
     engine.warm_up_async()
-    if sys.platform == "win32":
+    if sys.platform == "win32" and not da_store():  # nello Store collegamenti e «App installate» li fa Windows
         QTimer.singleShot(2000, _refresh_install)
     if IS_LINUX:
         QTimer.singleShot(1500, _linux_menu)
@@ -125,7 +133,7 @@ def main():
 
 def build(argv):
     """Crea QApplication e finestra principale (usato anche dai test)."""
-    if sys.platform == "win32":
+    if sys.platform == "win32" and not da_store():  # nel pacchetto dello Store l'identità la dà Windows
         try:
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("TecnikGeek.tk-tv-player")
@@ -151,9 +159,14 @@ def build(argv):
     app.setOrganizationName("TecnikGeek")
     app.setApplicationDisplayName(APP_TITLE)
     app.setStyle("Fusion")
-    from PySide6.QtCore import QLibraryInfo, QTranslator
+    # dialoghi standard di Qt (pulsanti OK/Annulla, scelta del file…) nella lingua del programma
+    from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+    from tktv.util import resource_path
     translator = QTranslator(app)
-    if translator.load("qtbase_it", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+    qt = "qtbase_" + {"zh": "zh_CN"}.get(LINGUA, LINGUA)
+    QLocale.setDefault(QLocale(qt[7:]))
+    if translator.load(qt, QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) \
+            or translator.load(qt, resource_path("assets")):  # programma compilato per lo Store
         app.installTranslator(translator)
     try:
         app.styleHints().setColorScheme(Qt.ColorScheme.Dark)

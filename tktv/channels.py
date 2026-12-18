@@ -11,8 +11,13 @@ from PySide6.QtWidgets import (
 from tktv import APP_TITLE
 from tktv import style as S
 from tktv.icon import badge_pixmap
+from tktv.lingua import LINGUA, T
+from tktv.ms_store import da_store
 from tktv.playlist import Channel, generalisti
 from tktv.streaming import CATALOGO, AppStreaming
+
+# versione dello Store: niente scorciatoie a servizi di terzi (marchi e loghi altrui, pay TV): solo le liste dell'utente
+APP_ESTERNE = () if da_store() else tuple(CATALOGO)
 
 TILE = QSize(176, 166)
 GROUP_TITLE_H = 50
@@ -87,7 +92,7 @@ class TileModel(QAbstractListModel):
             return item.nome if isinstance(item, AppStreaming) else item.name
         if role == Qt.ItemDataRole.ToolTipRole:
             if isinstance(item, AppStreaming):
-                return f"{item.nome} — si apre nel browser"
+                return T("{0} — si apre nel browser", item.nome)
             return f"[{item.number}] {item.name}" + (f"\n{item.group}" if item.group else "")
         if role == Qt.ItemDataRole.UserRole:
             return item
@@ -189,7 +194,7 @@ class TileDelegate(QStyledItemDelegate):
 
         # sotto il nome: numero canale oppure «Apri nel browser»
         p.setFont(self.small_font)
-        sub = "APRI NEL BROWSER" if isinstance(item, AppStreaming) else f"CH {item.number}"
+        sub = T("APRI NEL BROWSER") if isinstance(item, AppStreaming) else f"CH {item.number}"
         sfm = QFontMetrics(self.small_font)
         w = sfm.horizontalAdvance(sub) + 16
         pill = QRectF(r.center().x() - w / 2, text_rect.bottom() + 4, w, 18)
@@ -324,12 +329,16 @@ def section_icon(key, label):
     if key in fixed:
         return fixed[key]
     name = label.lower()
-    for words, glyph in ((("radio", "musica", "music"), S.ICO_RADIO),
-                         (("bambin", "kids", "ragazzi", "cartoni"), S.ICO_KIDS),
-                         (("notizie", "news", "informazione"), S.ICO_NEWS),
-                         (("document", "sport", "cultura", "scienz"), S.ICO_DOCS),
-                         (("intratten", "film", "cinema", "serie"), S.ICO_MOVIE),
-                         (("relig", "fede"), S.ICO_HEART)):
+    # parole dei nomi dei gruppi anche nelle altre lingue del programma
+    for words, glyph in ((("radio", "musica", "music", "musique", "música", "радио", "музык", "广播", "音乐"), S.ICO_RADIO),
+                         (("bambin", "kids", "ragazzi", "cartoni", "enfant", "infantil", "niños", "дет", "мульт",
+                           "儿童", "少儿", "动画"), S.ICO_KIDS),
+                         (("notizie", "news", "informazione", "info", "noticias", "новост", "新闻"), S.ICO_NEWS),
+                         (("document", "sport", "cultura", "scienz", "science", "ciencia", "deport", "спорт", "докум",
+                           "体育", "纪录"), S.ICO_DOCS),
+                         (("intratten", "film", "cinema", "serie", "movie", "entertain", "divertis", "cine",
+                           "entreten", "кино", "фильм", "сериал", "电影", "剧", "娱乐"), S.ICO_MOVIE),
+                         (("relig", "fede", "faith", "foi", "религ", "宗教"), S.ICO_HEART)):
         if any(w in name for w in words):
             return glyph
     return S.ICO_TV
@@ -441,7 +450,7 @@ class ChannelsPage(QWidget):
         self.header = Header(APP_TITLE, "")
         self.search = QLineEdit()
         self.search.setObjectName("searchBox")
-        self.search.setPlaceholderText("Cerca canale…  (⌘F)" if sys.platform == "darwin" else "Cerca canale…  (Ctrl+F)")
+        self.search.setPlaceholderText(T("Cerca canale…") + ("  (⌘F)" if sys.platform == "darwin" else "  (Ctrl+F)"))
         self.search.setClearButtonEnabled(True)
         self.search.setFixedWidth(300)
         self.header.row.addWidget(self.search)
@@ -453,9 +462,9 @@ class ChannelsPage(QWidget):
         self.update_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.update_btn.hide()
         self.header.row.addWidget(self.update_btn)
-        self.reload_btn = header_button(S.ICO_REFRESH, "Ricarica la playlist (F5)")
-        self.settings_btn = header_button(S.ICO_SETTINGS, "Impostazioni")
-        self.info_btn = header_button(S.ICO_INFO, "Informazioni")
+        self.reload_btn = header_button(S.ICO_REFRESH, T("Ricarica la playlist") + " (F5)")
+        self.settings_btn = header_button(S.ICO_SETTINGS, T("Impostazioni"))
+        self.info_btn = header_button(S.ICO_INFO, T("Informazioni"))
         for b in (self.reload_btn, self.settings_btn, self.info_btn):
             self.header.row.addWidget(b)
         root.addWidget(self.header)
@@ -505,7 +514,7 @@ class ChannelsPage(QWidget):
         self.view.setModel(self.model)
         self.view.setItemDelegate(self.delegate)
         right.addWidget(self.view, 1)
-        self.empty = QLabel("Nessun canale trovato")
+        self.empty = QLabel(T("Nessun canale trovato"))
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setObjectName("soft")
         self.empty.hide()
@@ -531,7 +540,7 @@ class ChannelsPage(QWidget):
     # ------------------------------------------------------------ dati
     def set_channels(self, channels):
         self.channels = list(channels)
-        self.header.subtitle.setText(f"{len(self.channels)} canali")
+        self.header.subtitle.setText(T("{0} canali", len(self.channels)))
         self.rebuild_sidebar()
 
     def set_favorites(self, favs):
@@ -545,17 +554,19 @@ class ChannelsPage(QWidget):
     def show_update(self, version):
         self.update_btn.setVisible(bool(version))
         if version:
-            self.update_btn.setToolTip(f"È disponibile tk-tv {version}: clicca per aggiornare")
+            self.update_btn.setToolTip(T("È disponibile tk-tv {0}: clicca per aggiornare", version))
 
     def sections(self):
         groups = {}
         for c in self.channels:
-            groups.setdefault(c.group or "Altri canali", []).append(c)
+            groups.setdefault(c.group or T("Altri canali"), []).append(c)
         # «Tutti i canali» in cima: è la schermata di partenza
-        out = [("tutti", "Tutti i canali", self.channels), ("generalisti", "Generalisti", generalisti(self.channels))]
+        out = [("tutti", T("Tutti i canali"), self.channels),
+               ("generalisti", T("Generalisti"), generalisti(self.channels))]
         favs = [c for c in self.channels if c.name in self.favorites]
-        out.append(("preferiti", "Preferiti", favs))
-        out.append(("app", "App e pay TV", CATALOGO))
+        out.append(("preferiti", T("Preferiti"), favs))
+        if APP_ESTERNE:
+            out.append(("app", T("App e pay TV"), APP_ESTERNE))
         for g in sorted(groups, key=str.lower):
             out.append((f"g:{g}", g, groups[g]))
         return out
@@ -583,19 +594,21 @@ class ChannelsPage(QWidget):
         for key, label, items in self.sections():
             if key == "preferiti" and not items:
                 continue
+            if key == "generalisti" and not items and LINGUA != "it":
+                continue  # i generalisti sono i canali nazionali italiani: fuori d'Italia di solito non ci sono
             if key.startswith("g:") and label.lower() in labels:
                 continue  # gruppo della playlist con lo stesso nome di una sezione (es. «Generalisti»)
             labels.add(label.lower())
             if key.startswith("g:") and not groups_started:
                 groups_started = True
-                sep = QListWidgetItem("Gruppi")
+                sep = QListWidgetItem(T("Gruppi"))
                 sep.setFlags(Qt.ItemFlag.NoItemFlags)
                 self.sidebar.addItem(sep)
             it = QListWidgetItem(label)
             it.setData(Qt.ItemDataRole.UserRole, key)
             it.setData(ROLE_COUNT, len(items))
             it.setData(ROLE_ICON, section_icon(key, label))
-            it.setToolTip(f"{label} · {len(items)} canali")
+            it.setToolTip(T("{0} · {1} canali", label, len(items)))
             self.sidebar.addItem(it)
             self._sections[key] = (label, items)
             if key == current:
@@ -624,18 +637,18 @@ class ChannelsPage(QWidget):
         query = self.search.text().strip().lower()
         if query:
             chans = [c for c in self.channels if query in c.name.lower()]
-            apps = [a for a in CATALOGO if query in a.nome.lower()]
+            apps = [a for a in APP_ESTERNE if query in a.nome.lower()]
             items = chans + apps
-            self.section_title.setText(f"RISULTATI PER «{self.search.text().strip().upper()}»")
-            self.section_hint.setText("Invio per guardare il primo")
+            self.section_title.setText(T("RISULTATI PER «{0}»", self.search.text().strip().upper()))
+            self.section_hint.setText(T("Invio per guardare il primo"))
         else:
             label, items = getattr(self, "_sections", {}).get(self.section, ("", []))
             count = len(items)
             if self.section == "tutti":
                 items = self.grouped_all()
             self.section_title.setText(label.upper())
-            hints = {"app": "Si aprono nel browser: servono i tuoi abbonamenti"}
-            self.section_hint.setText(hints.get(self.section, "Clic destro sulla tessera per altre opzioni"))
+            hints = {"app": T("Si aprono nel browser: servono i tuoi abbonamenti")}
+            self.section_hint.setText(hints.get(self.section, T("Clic destro sulla tessera per altre opzioni")))
         self.shown = items
         self.section_count.setText(str(count if not query else len(items)))
         self.model.set_items(items)
@@ -666,9 +679,9 @@ class ChannelsPage(QWidget):
         if not isinstance(item, Channel):
             return
         menu = QMenu(self)
-        menu.addAction("Guarda", lambda: self._activate(item))
+        menu.addAction(T("Guarda"), lambda: self._activate(item))
         fav = item.name in self.favorites
-        menu.addAction("Rimuovi dai preferiti" if fav else "Aggiungi ai preferiti",
+        menu.addAction(T("Rimuovi dai preferiti") if fav else T("Aggiungi ai preferiti"),
                        lambda: self.toggle_favorite.emit(item.name))
         menu.exec(pos)
 

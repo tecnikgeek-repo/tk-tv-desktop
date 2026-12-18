@@ -41,7 +41,8 @@ def resource_path(rel):
 def human_size(n):
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
-            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}".replace(".", ",")
+            from tktv.lingua import decimale
+            return f"{n:.0f} {unit}" if unit == "B" else decimale(f"{n:.1f}") + f" {unit}"
         n /= 1024.0
 
 

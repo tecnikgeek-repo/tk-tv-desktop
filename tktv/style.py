@@ -112,11 +112,20 @@ def icon_font(px=16):
     return f
 
 
+# cinese semplificato: senza, Windows può scegliere un carattere giapponese
+CINESE = ("Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC")
+
+
 def ui_font():
     """Font dell'interfaccia: Segoe UI su Windows, San Francisco su Mac, quello del desktop su Linux."""
+    from tktv.lingua import LINGUA
     if not UI_FAMILY:
-        return QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
-    return QFont(UI_FAMILY)
+        f = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
+    else:
+        f = QFont(UI_FAMILY)
+    if LINGUA == "zh":
+        f.setFamilies([f.family(), *CINESE])
+    return f
 
 
 def load_fonts():

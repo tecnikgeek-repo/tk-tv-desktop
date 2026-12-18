@@ -9,7 +9,9 @@ from PySide6.QtWidgets import QMainWindow, QStackedWidget
 from tktv import APP_TITLE
 from tktv import playlist
 from tktv.channels import ChannelsPage
+from tktv.lingua import T
 from tktv.logos import LogoLoader
+from tktv.ms_store import da_store
 from tktv.pages import InfoPage, SettingsPage
 from tktv.player import PlayerPage
 from tktv.store import Store
@@ -33,9 +35,9 @@ class MainWindow(QMainWindow):
         from tktv.util import app_data_dir
         try:
             from tktv import engine
-            vlc = "versione " + engine.load().libvlc_get_version().decode().split(" ")[0]
+            vlc = T("versione {0}", engine.load().libvlc_get_version().decode().split(" ")[0])
         except Exception:
-            vlc = "non trovato"
+            vlc = T("non trovato")
         finestra = {}
 
         def tastiera():
@@ -44,13 +46,15 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, lambda: self.stack.setCurrentWidget(self.info_page))
 
         finestra["d"] = InformazioniDialog(
-            pro.licenza(), APP_TITLE, VERSION, "Lettore di liste M3U con gruppi, ricerca e preferiti. tk-tv è solo un "
-            "lettore: non contiene né fornisce canali.", badge_pixmap(136, 36), "#e11d48",
-            dati=[("Motore video", vlc, "Incluso nel programma (VideoLAN, LGPL)."),
-                  ("Le tue impostazioni", app_data_dir(), "Il link della tua lista resta solo su questo computer.")],
+            pro.licenza(), APP_TITLE, VERSION, T("Lettore di liste M3U con gruppi, ricerca e preferiti. tk-tv è solo "
+                                                 "un lettore: non contiene né fornisce canali."),
+            badge_pixmap(136, 36), "#e11d48",
+            dati=[(T("Motore video"), vlc, T("Incluso nel programma (VideoLAN, LGPL).")),
+                  (T("Le tue impostazioni"), app_data_dir(), T("Il link della tua lista resta solo su questo computer."))],
             url_sorgente=URL_SORGENTE, cartella_licenze=pro.cartella_licenze(),
-            su_aggiornamenti=lambda: self.updates.check(manual=True),
-            pulsanti=[("Tastiera e mouse", tastiera)], altrove=("C'è anche per Android e iPhone", "https://pietrodefilippis.it/app/"), parent=self)
+            su_aggiornamenti=None if da_store() else lambda: self.updates.check(manual=True),
+            pulsanti=[(T("Tastiera e mouse"), tastiera)],
+            altrove=(T("C'è anche per Android e iPhone"), "https://pietrodefilippis.it/app/"), parent=self)
         return finestra["d"]
 
     def __init__(self):
@@ -146,7 +150,7 @@ class MainWindow(QMainWindow):
             try:
                 self.loader.done.emit(gen, playlist.download(url), "")
             except Exception as exc:
-                self.loader.done.emit(gen, None, str(exc) or "Errore sconosciuto")
+                self.loader.done.emit(gen, None, str(exc) or T("Errore sconosciuto"))
 
         self._pending_url = url
         threading.Thread(target=work, daemon=True).start()
@@ -161,7 +165,7 @@ class MainWindow(QMainWindow):
             if self.stack.currentWidget() is self.settings_page or not self.all_channels:
                 self.settings_page.set_error(error)
             else:
-                self.channels_page.set_notice(f"Playlist non aggiornata ({error}): mostro l'ultima copia salvata.")
+                self.channels_page.set_notice(T("Playlist non aggiornata ({0}): mostro l'ultima copia salvata.", error))
             return
         text, channels = result
         self.store.playlist_url = self._pending_url

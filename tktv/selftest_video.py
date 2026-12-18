@@ -26,27 +26,61 @@ class _Quieto(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def _moduli_windows():
+    """Windows: percorsi delle DLL caricate in questo processo (psapi)."""
+    import ctypes
+    from ctypes import wintypes
+    k32, psapi = ctypes.WinDLL("kernel32"), ctypes.WinDLL("psapi")
+    k32.GetCurrentProcess.restype = wintypes.HANDLE
+    psapi.EnumProcessModules.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_void_p), wintypes.DWORD,
+                                         ctypes.POINTER(wintypes.DWORD)]
+    psapi.GetModuleFileNameExW.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.LPWSTR, wintypes.DWORD]
+    proc = k32.GetCurrentProcess()
+    serve = wintypes.DWORD(0)
+    moduli = (ctypes.c_void_p * 4096)()
+    if not psapi.EnumProcessModules(proc, moduli, ctypes.sizeof(moduli), ctypes.byref(serve)):
+        return []
+    out = []
+    buf = ctypes.create_unicode_buffer(32768)
+    for m in moduli[:serve.value // ctypes.sizeof(ctypes.c_void_p)]:
+        if m and psapi.GetModuleFileNameExW(proc, m, buf, 32768):
+            out.append(buf.value)
+    return out
+
+
 def _librerie_vlc_caricate():
     """(percorso di libvlccore, numero di plugin caricati, plugin presi da fuori dal pacchetto, uscite audio/video
-    caricate) da /proc/self/maps."""
+    caricate) da /proc/self/maps su Linux, dall'elenco dei moduli del processo su Windows."""
     core, plugins, estranei = "", set(), set()
-    try:
-        with open("/proc/self/maps", encoding="utf-8", errors="replace") as fh:
-            for line in fh:
-                path = line.split(None, 5)[-1].strip() if line.count(" ") >= 5 else ""
-                if "libvlccore.so" in path:
-                    core = path
-                elif path.endswith("_plugin.so"):
-                    plugins.add(path)
-    except OSError:
-        pass
+    if sys.platform == "win32":
+        for path in _moduli_windows():
+            nome = os.path.basename(path).lower()
+            if nome == "libvlccore.dll":
+                core = path
+            elif nome.endswith("_plugin.dll"):
+                plugins.add(path)
+    else:
+        try:
+            with open("/proc/self/maps", encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    path = line.split(None, 5)[-1].strip() if line.count(" ") >= 5 else ""
+                    if "libvlccore.so" in path:
+                        core = path
+                    elif path.endswith("_plugin.so"):
+                        plugins.add(path)
+        except OSError:
+            pass
     from tktv import engine
     mia = os.path.realpath(engine.vlc_dir() or "/nessuna")
     for p in plugins:
         if not os.path.realpath(p).startswith(mia + os.sep):
             estranei.add(p)
-    uscite = sorted(os.path.basename(p)[3:-len("_plugin.so")] for p in plugins
+    uscite = sorted(os.path.basename(p)[3:os.path.basename(p).rfind("_plugin")] for p in plugins
                     if os.path.basename(os.path.dirname(p)) in ("video_output", "audio_output"))
+    # percorsi confrontati senza maiuscole su Windows (C:\Program Files\WindowsApps e simili)
+    if sys.platform == "win32":
+        mia_n = os.path.normcase(mia)
+        estranei = {p for p in plugins if not os.path.normcase(os.path.realpath(p)).startswith(mia_n + os.sep)}
     return core, len(plugins), sorted(estranei), uscite
 
 
@@ -64,10 +98,27 @@ def _immagine_video(page, path):
                     ("red_mask", ctypes.c_ulong), ("green_mask", ctypes.c_ulong), ("blue_mask", ctypes.c_ulong)]
 
     from PySide6.QtCore import QPoint
-    from PySide6.QtGui import QColor, QImage
+    from PySide6.QtGui import QColor, QGuiApplication, QImage
     top = page.window()
     pos = page.video.mapTo(top, QPoint(0, 0))
     w, h = page.video.width(), page.video.height()
+    if sys.platform == "win32":
+        # Windows: lo schermo com'è davvero (il video di VLC lo disegna Direct3D, Qt non lo vede nella finestra)
+        g = page.video.mapToGlobal(QPoint(0, 0))
+        schermo = QGuiApplication.screenAt(g) or QGuiApplication.primaryScreen()
+        o = g - schermo.geometry().topLeft()
+        img = schermo.grabWindow(0, o.x(), o.y(), w, h).toImage()
+        if img.isNull() or img.width() < 48 or img.height() < 30:
+            return 0.0
+        anteprima = QImage(48, 30, QImage.Format.Format_RGB32)
+        colorati = 0
+        for j in range(30):
+            for i in range(48):
+                c = img.pixelColor(int(img.width() * (i + 0.5) / 48), int(img.height() * (j + 0.5) / 30))
+                anteprima.setPixelColor(i, j, c)
+                colorati += c.red() + c.green() + c.blue() > 90
+        anteprima.scaled(480, 300).save(path)
+        return colorati / (48 * 30)
     try:
         x11 = ctypes.CDLL("libX11.so.6")
     except OSError:
@@ -121,7 +172,7 @@ def run(argv):
     app, win = build(argv)
     from PySide6.QtCore import QTimer
     from PySide6.QtGui import QGuiApplication
-    finestra = QGuiApplication.platformName() == "xcb"
+    finestra = QGuiApplication.platformName() in ("xcb", "windows")
     righe.append(f"piattaforma Qt: {QGuiApplication.platformName()} (WAYLAND_DISPLAY="
                  f"{os.environ.get('WAYLAND_DISPLAY', '-')}, DISPLAY={os.environ.get('DISPLAY', '-')})")
     # audio sempre muto (il video di prova ha l'audio silenzioso); senza schermo anche il video è «finto»
@@ -221,7 +272,7 @@ def run(argv):
     righe.append(f"libvlccore: {core or 'non caricata'}")
     righe.append(f"plugin caricati: {n_plugin}, fuori dal pacchetto: {len(estranei)}")
     mia = os.path.realpath(engine.vlc_dir() or "/nessuna")
-    if not core or not os.path.realpath(core).startswith(mia + os.sep):
+    if not core or not os.path.normcase(os.path.realpath(core)).startswith(os.path.normcase(mia) + os.sep):
         errori.append("libvlccore non è quella del pacchetto")
     if estranei:
         errori.append("plugin VLC presi dal sistema: " + ", ".join(estranei[:5]))

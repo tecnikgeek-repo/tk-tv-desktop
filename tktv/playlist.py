@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
+from tktv.lingua import T
 from tktv.util import app_data_dir
 
 # indirizzi dei canali che tk-tv passa a VLC: solo flussi di rete. Niente file://, smb://, dshow://, screen://…
@@ -121,26 +122,31 @@ def download(url):
     """Scarica la playlist (link http/https oppure file sul PC). Lancia un'eccezione con testo in italiano."""
     url = url.strip()
     if os.path.isfile(url):
-        with open(url, "rb") as fh:
-            data = fh.read()
+        try:
+            with open(url, "rb") as fh:
+                data = fh.read()
+        except OSError:
+            raise RuntimeError(T("Non riesco a leggere il file della lista")) from None
     else:
         if not url.lower().startswith(("http://", "https://")):
-            raise ValueError("Il link deve iniziare con http:// o https://")
+            raise ValueError(T("Il link deve iniziare con http:// o https://"))
         req = urllib.request.Request(url, headers={"User-Agent": "tk-tv"})
         try:
             ctx = _ssl_context() if url.lower().startswith("https") else None
             with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
                 data = resp.read()
         except urllib.error.HTTPError as exc:
-            raise RuntimeError(f"Errore HTTP {exc.code}") from None
-        except urllib.error.URLError as exc:
-            raise RuntimeError(f"Server non raggiungibile ({exc.reason})") from None
+            raise RuntimeError(T("Errore HTTP {0}", exc.code)) from None
+        except urllib.error.URLError:
+            raise RuntimeError(T("Server non raggiungibile: controlla il link e la connessione")) from None
         except TimeoutError:
-            raise RuntimeError("Il server non risponde (tempo scaduto)") from None
+            raise RuntimeError(T("Il server non risponde (tempo scaduto)")) from None
+        except (OSError, ValueError):
+            raise RuntimeError(T("Server non raggiungibile: controlla il link e la connessione")) from None
     text = data.decode("utf-8-sig", errors="replace")
     channels = parse(text)
     if not channels:
-        raise RuntimeError("Nessun canale trovato nella playlist")
+        raise RuntimeError(T("Nessun canale trovato nella playlist"))
     return text, channels
 
 

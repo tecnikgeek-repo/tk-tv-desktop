@@ -9,6 +9,7 @@ import os
 import sys
 import urllib.parse
 
+from tktv.lingua import T
 from tktv.util import app_root
 
 if sys.platform == "darwin":
@@ -45,7 +46,7 @@ def load():
         return _vlc
     folder = vlc_dir()
     if folder is None:
-        raise RuntimeError("Motore video non trovato: reinstalla tk-tv.")
+        raise RuntimeError(T("Motore video non trovato: reinstalla tk-tv."))
     os.environ["PYTHON_VLC_LIB_PATH"] = os.path.join(folder, LIB_NAME)
     os.environ["PYTHON_VLC_MODULE_PATH"] = os.path.join(folder, "plugins")
     os.environ["VLC_PLUGIN_PATH"] = os.path.join(folder, "plugins")
@@ -91,6 +92,19 @@ def _win_hot_files(folder):
         [found[f"lib{n}_plugin.dll"] for n in WIN_HOT if f"lib{n}_plugin.dll" in found]
 
 
+def _compilato():
+    """Programma compilato: PyInstaller (Mac, Linux) imposta sys.frozen, Nuitka (Microsoft Store) __compiled__."""
+    return bool(getattr(sys, "frozen", False)) or "__compiled__" in globals()
+
+
+def _eseguibile():
+    """Percorso vero del programma aperto (con Nuitka sys.executable può non essere l'exe)."""
+    if sys.platform == "win32" and "__compiled__" in globals():
+        from tktv.ms_store import eseguibile
+        return eseguibile()
+    return sys.executable
+
+
 def warm_up_async():
     """La prima volta che un plugin di VLC viene caricato il sistema lo controlla: su Mac la firma (quasi un
     secondo l'uno), su Windows l'antivirus / Smart App Control (~0,1 s l'uno, ~100 plugin = 10 s) dopo ogni
@@ -99,7 +113,7 @@ def warm_up_async():
     if vlc_dir() is None or sys.platform.startswith("linux"):
         return  # Linux non controlla i plugin al primo caricamento: niente da preparare
     import subprocess
-    cmd = [sys.executable, "--warm-vlc"] if getattr(sys, "frozen", False) else \
+    cmd = [_eseguibile(), "--warm-vlc"] if _compilato() else \
         [sys.executable, os.path.join(app_root(), "run.py"), "--warm-vlc"]
     if sys.platform == "win32":
         cmds = [cmd + [f"{i}/{WIN_WARM_PROCS}"] for i in range(WIN_WARM_PROCS)]
@@ -164,7 +178,7 @@ def instance():
             "--network-caching=2000", "--adaptive-logic=highest",
         ] + list(EXTRA_ARGS))
         if _instance is None:
-            raise RuntimeError("Impossibile avviare il motore video.")
+            raise RuntimeError(T("Impossibile avviare il motore video."))
         _instance.set_user_agent("tk-tv", DEFAULT_UA)
     return _instance
 
@@ -199,8 +213,8 @@ def media_url(channel):
     from tktv.playlist import schema_ammesso
     if not schema_ammesso(channel.url):
         # solo flussi di rete: mai file locali, cartelle condivise, webcam o schermo (vedi playlist.SCHEMI_FLUSSO)
-        raise RuntimeError("Indirizzo del canale non supportato: tk-tv apre solo flussi http, https, udp, rtp, "
-                           "rtsp e rtmp.")
+        raise RuntimeError(T("Indirizzo del canale non supportato: tk-tv apre solo flussi http, https, udp, rtp, "
+                             "rtsp e rtmp."))
     if needs_dashfix(channel) and channel.url.lower().startswith(("http://", "https://")):
         # manifest DASH serviti con il tipo sbagliato: vanno corretti prima di darli a VLC 3 (vedi dashfix)
         from tktv import dashfix

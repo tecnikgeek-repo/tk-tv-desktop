@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QToolButton, QVBoxLa
 
 from tktv import engine
 from tktv import style as S
+from tktv.lingua import T
 
 CONTROLS_TIMEOUT_MS = 4000
 CONNECT_TIMEOUT_MS = 25000
@@ -35,7 +36,7 @@ def _linux_keep_awake(on):
     global _inibizione
     from tktv import tk_linux
     if on and _inibizione is None:
-        _inibizione = tk_linux.inibisci("tk-tv", "Riproduzione di un canale")
+        _inibizione = tk_linux.inibisci("tk-tv", T("Riproduzione di un canale"))
     elif not on and _inibizione is not None:
         tk_linux.togli_inibizione(_inibizione)
         _inibizione = None
@@ -143,7 +144,7 @@ class Overlay(QWidget):
         self.top.setMouseTracking(True)
         t = QHBoxLayout(self.top)
         t.setContentsMargins(14, 12, 14, 26)
-        self.back_btn = _button(S.ICO_BACK, "Torna ai canali (Esc)")
+        self.back_btn = _button(S.ICO_BACK, T("Torna ai canali") + " (Esc)")
         t.addWidget(self.back_btn)
         t.addSpacing(6)
         col = QVBoxLayout()
@@ -155,8 +156,8 @@ class Overlay(QWidget):
         col.addWidget(self.title)
         col.addWidget(self.subtitle)
         t.addLayout(col, 1)
-        self.fav_btn = _button(S.ICO_STAR, "Aggiungi ai preferiti")
-        self.reload_btn = _button(S.ICO_REFRESH, "Aggiorna il flusso (R)")
+        self.fav_btn = _button(S.ICO_STAR, T("Aggiungi ai preferiti"))
+        self.reload_btn = _button(S.ICO_REFRESH, T("Aggiorna il flusso") + " (R)")
         t.addWidget(self.fav_btn)
         t.addWidget(self.reload_btn)
         lay.addWidget(self.top)
@@ -194,32 +195,32 @@ class Overlay(QWidget):
         b = QHBoxLayout(self.bottom)
         b.setContentsMargins(18, 26, 18, 16)
         b.setSpacing(10)
-        self.vol_btn = _button(S.ICO_VOLUME, "Disattiva audio (M)")
+        self.vol_btn = _button(S.ICO_VOLUME, T("Disattiva audio") + " (M)")
         self.vol = QSlider(Qt.Orientation.Horizontal)
         self.vol.setRange(0, 125)
         self.vol.setFixedWidth(130)
         self.vol.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.vol.setToolTip("Volume (rotellina del mouse)")
+        self.vol.setToolTip(T("Volume (rotellina del mouse)"))
         b.addWidget(self.vol_btn)
         b.addWidget(self.vol)
         b.addStretch(1)
-        self.prev_btn = _button(S.ICO_PREV, "Canale precedente (↑ / PagSu)", 18, True)
-        self.pause_btn = _button(S.ICO_PAUSE, "Pausa (Spazio)", 18, True)
-        self.next_btn = _button(S.ICO_NEXT, "Canale successivo (↓ / PagGiù)", 18, True)
+        self.prev_btn = _button(S.ICO_PREV, T("Canale precedente (↑ / PagSu)"), 18, True)
+        self.pause_btn = _button(S.ICO_PAUSE, T("Pausa (Spazio)"), 18, True)
+        self.next_btn = _button(S.ICO_NEXT, T("Canale successivo (↓ / PagGiù)"), 18, True)
         b.addWidget(self.prev_btn)
         b.addSpacing(8)
         b.addWidget(self.pause_btn)
         b.addSpacing(8)
         b.addWidget(self.next_btn)
         b.addStretch(1)
-        self.hint = QLabel("Digita il numero per cambiare canale")
+        self.hint = QLabel(T("Digita il numero per cambiare canale"))
         self.hint.setStyleSheet(f"color:{S.GRAY300}; font-size:13px; background:transparent;")
         b.addWidget(self.hint)
-        self.lang_btn = _button(S.ICO_LANG, "Lingua dell'audio (A)")
-        self.sleep_btn = _button(S.ICO_TIMER, "Timer di spegnimento (T)")
+        self.lang_btn = _button(S.ICO_LANG, T("Lingua dell'audio") + " (A)")
+        self.sleep_btn = _button(S.ICO_TIMER, T("Timer di spegnimento") + " (T)")
         b.addWidget(self.lang_btn)
         b.addWidget(self.sleep_btn)
-        self.full_btn = _button(S.ICO_FULL, "Schermo intero (F / doppio clic)")
+        self.full_btn = _button(S.ICO_FULL, T("Schermo intero (F / doppio clic)"))
         b.addWidget(self.full_btn)
         lay.addWidget(self.bottom)
 
@@ -430,7 +431,7 @@ class PlayerPage(QWidget):
         self.mp.audio_set_volume(self.overlay.vol.value())
         self.overlay.pause_btn.setText(S.ICO_PAUSE)
         self._update_title()
-        self._show_message("Caricamento…")
+        self._show_message(T("Caricamento…"))
         self.connect_timer.start()
         self.show_controls()
         keep_screen_on(True)
@@ -459,14 +460,14 @@ class PlayerPage(QWidget):
         playing = self.mp.is_playing()
         self.mp.set_pause(1 if playing else 0)
         self.overlay.pause_btn.setText(S.ICO_PLAY if playing else S.ICO_PAUSE)
-        self.overlay.pause_btn.setToolTip("Riprendi (Spazio)" if playing else "Pausa (Spazio)")
+        self.overlay.pause_btn.setToolTip(T("Riprendi (Spazio)") if playing else T("Pausa (Spazio)"))
         keep_screen_on(not playing)
         self.show_controls()
 
     def change_volume(self, step):
         o = self.overlay
         o.vol.setValue(max(0, min(125, o.vol.value() + step)))
-        self._show_toast(f"Volume {o.vol.value()}%")
+        self._show_toast(T("Volume {0}%", o.vol.value()))
         self.show_controls()
 
     def toggle_mute(self):
@@ -486,8 +487,8 @@ class PlayerPage(QWidget):
         self.is_fullscreen = on
         if self.overlay is not None:
             self.overlay.full_btn.setText(S.ICO_UNFULL if on else S.ICO_FULL)
-            self.overlay.full_btn.setToolTip("Esci da schermo intero (F / Esc)" if on
-                                             else "Schermo intero (F / doppio clic)")
+            self.overlay.full_btn.setToolTip(T("Esci da schermo intero (F / Esc)") if on
+                                             else T("Schermo intero (F / doppio clic)"))
         QTimer.singleShot(50, self._sync)
         QTimer.singleShot(300, self._sync)
 
@@ -520,12 +521,12 @@ class PlayerPage(QWidget):
             return
         o = self.overlay
         o.title.setText(f"[{ch.number}] {ch.name}")
-        pos = f"{self.index + 1} di {len(self.channels)}"
+        pos = T("{0} di {1}", self.index + 1, len(self.channels))
         o.subtitle.setText(f"{ch.group} · {pos}" if ch.group else pos)
         fav = ch.name in self.favorites
         o.fav_btn.setText(S.ICO_STAR_FILL if fav else S.ICO_STAR)
         o.fav_btn.setStyleSheet(_button_css(False, S.ACCENT if fav else "white"))
-        o.fav_btn.setToolTip("Rimuovi dai preferiti" if fav else "Aggiungi ai preferiti")
+        o.fav_btn.setToolTip(T("Rimuovi dai preferiti") if fav else T("Aggiungi ai preferiti"))
         o.prev_btn.setEnabled(self.index > 0)
         o.next_btn.setEnabled(self.index < len(self.channels) - 1)
 
@@ -558,15 +559,15 @@ class PlayerPage(QWidget):
         self.sleep_minutes = nxt
         self.sleep_timer.stop()
         self.sleep_warn.stop()
-        if self.overlay is not None and self.overlay.banner.text().startswith("tk-tv si spegne"):
+        if self.overlay is not None and self.overlay.banner.text() == T("tk-tv si spegne tra 1 minuto · premi T per rimandare"):
             self.overlay.set_banner("")
         if nxt:
             self.sleep_timer.start(nxt * 60000)
             self.sleep_warn.start((nxt - 1) * 60000)
             self._sleep_end = time.time() + nxt * 60
-            self._show_toast(f"tk-tv si spegne tra {nxt} minuti\nT per cambiare", 2000)
+            self._show_toast(T("tk-tv si spegne tra {0} minuti\nT per cambiare", nxt), 2000)
         else:
-            self._show_toast("Timer di spegnimento tolto", 1500)
+            self._show_toast(T("Timer di spegnimento tolto"), 1500)
         self._sleep_look()
         self.show_controls()
 
@@ -576,12 +577,12 @@ class PlayerPage(QWidget):
         on = self.sleep_minutes > 0
         self.overlay.sleep_btn.setStyleSheet(_button_css(False, S.ACCENT if on else "white"))
         self.overlay.sleep_btn.setToolTip(
-            f"Si spegne alle {time.strftime('%H:%M', time.localtime(self._sleep_end))} · T per cambiare" if on
-            else "Timer di spegnimento (T)")
+            T("Si spegne alle {0} · T per cambiare", time.strftime('%H:%M', time.localtime(self._sleep_end))) if on
+            else T("Timer di spegnimento") + " (T)")
 
     def _sleep_warning(self):
         if self.overlay is not None and self.isVisible():
-            self.overlay.set_banner("tk-tv si spegne tra 1 minuto · premi T per rimandare")
+            self.overlay.set_banner(T("tk-tv si spegne tra 1 minuto · premi T per rimandare"))
             self.show_controls()
 
     def _sleep_now(self):
@@ -599,13 +600,13 @@ class PlayerPage(QWidget):
         except Exception:
             tracks = []
         if len(tracks) < 2:
-            self._show_toast("Questo canale ha una sola lingua", 1600)
+            self._show_toast(T("Questo canale ha una sola lingua"), 1600)
             return
         ids = [t[0] for t in tracks]
         cur = self.mp.audio_get_track()
         k = (ids.index(cur) + 1) % len(ids) if cur in ids else 0
         self.mp.audio_set_track(ids[k])
-        self._show_toast(f"Audio: {tracks[k][1]}", 1600)
+        self._show_toast(T("Audio: {0}", tracks[k][1]), 1600)
         self.show_controls()
 
     # ------------------------------------------------------------ eventi VLC
@@ -617,20 +618,20 @@ class PlayerPage(QWidget):
 
     def _on_vout(self):
         self.audio_timer.stop()
-        if self.overlay is not None and self.overlay.message.text().startswith("Caricamento"):
+        if self.overlay is not None and self.overlay.message.text().startswith(T("Caricamento…")):
             self._show_message("")
 
     def _on_buffering(self, pct):
-        if self.overlay is not None and self.overlay.message.text().startswith("Caricamento"):
+        if self.overlay is not None and self.overlay.message.text().startswith(T("Caricamento…")):
             if pct < 100:
-                self._show_message(f"Caricamento… {int(pct)}%")
+                self._show_message(T("Caricamento…") + f" {int(pct)}%")
 
     def _fail(self, text):
         self._show_message(text)
 
     def _on_error(self):
         self.connect_timer.stop()
-        self._fail("Questo canale non è raggiungibile\nPremi R per riprovare oppure cambia canale")
+        self._fail(T("Questo canale non è raggiungibile\nPremi R per riprovare oppure cambia canale"))
 
     def _on_ended(self):
         # una diretta non «finisce»: di solito è il flusso che si è interrotto. Un tentativo automatico.
@@ -638,7 +639,7 @@ class PlayerPage(QWidget):
             self._retried = True
             QTimer.singleShot(1500, self._retry)
         else:
-            self._fail("La trasmissione si è interrotta\nPremi R per riprovare")
+            self._fail(T("La trasmissione si è interrotta\nPremi R per riprovare"))
 
     def _retry(self):
         if self.isVisible():
@@ -648,10 +649,10 @@ class PlayerPage(QWidget):
     def _timeout(self):
         if engine.warming():
             # il sistema sta ancora controllando i plugin di VLC (Mac al primo avvio, Windows dopo un riavvio)
-            self._show_message("Caricamento… preparo il motore video")
+            self._show_message(T("Caricamento…") + " " + T("preparo il motore video"))
             self.connect_timer.start()
             return
-        self._fail("Il canale non risponde\nPremi R per riprovare oppure cambia canale")
+        self._fail(T("Il canale non risponde\nPremi R per riprovare oppure cambia canale"))
 
     # ------------------------------------------------------------ numero canale digitato
     def _digit(self, d):
@@ -671,7 +672,7 @@ class PlayerPage(QWidget):
         if found:
             self.jump_to(*found)
         else:
-            self._show_toast(f"Nessun canale {number}")
+            self._show_toast(T("Nessun canale {0}", number))
 
     # ------------------------------------------------------------ tastiera
     def keyPressEvent(self, e):

@@ -7,15 +7,17 @@ le licenze dei componenti e l'invito discreto a offrire un caffè.
 from PySide6.QtWidgets import QApplication
 
 from tktv import APP_TITLE, URL_SORGENTE, VERSION
+from tktv.lingua import T
+from tktv.ms_store import da_store
 from tktv.util import resource_path
 
 DONAZIONE = "https://pietrodefilippis.it/donazione/"
 
 # responsabilità di liste e contenuti (Pietro, 25/10): nel benvenuto e sotto il campo del link
-AVVISO_TITOLO = "tk-tv è solo un lettore"
-AVVISO_TESTO = ("Non contiene e non fornisce canali né liste. Sei l'unico responsabile delle liste e dei contenuti "
-                "che usi: usa solo canali che hai il diritto di vedere.")
-AVVISO_FINE = "Siamo contro la pirateria."
+AVVISO_TITOLO = T("tk-tv è solo un lettore")
+AVVISO_TESTO = T("Non contiene e non fornisce canali né liste. Sei l'unico responsabile delle liste e dei contenuti "
+                 "che usi: usa solo canali che hai il diritto di vedere.")
+AVVISO_FINE = T("Siamo contro la pirateria.")
 AVVISO_LISTE = f"{AVVISO_TITOLO}: {AVVISO_TESTO[0].lower()}{AVVISO_TESTO[1:]} {AVVISO_FINE}"
 
 
@@ -57,11 +59,15 @@ def benvenuto(parent=None):
     """Prima apertura: software libero, nessuna garanzia, privacy e consenso alle statistiche (una volta sola)."""
     try:
         from tktv.tk_licenza_qt import benvenuto as mostra
+        if da_store():  # niente scorciatoie a servizi di terzi né aggiornamenti propri: li fa lo Store
+            rete = T("Il link della tua lista resta solo su questo computer. In rete tk-tv contatta gli indirizzi "
+                     "della tua lista (canali e loghi) e, solo se accetti le statistiche, pietrodefilippis.it.")
+        else:
+            rete = T("Il link della tua lista resta solo su questo computer. In rete tk-tv contatta gli indirizzi "
+                     "della tua lista (canali e loghi), Google, DuckDuckGo e Twitch per le icone di «App e pay TV» "
+                     "e pietrodefilippis.it per controllare gli aggiornamenti.")
         mostra(licenza(), APP_TITLE, URL_SORGENTE, parent=parent, logo=_logo(), righe_extra=(
-            f"<b>{AVVISO_LISTE}</b>",
-            "Il link della tua lista resta solo su questo computer. In rete tk-tv contatta gli indirizzi "
-            "della tua lista (canali e loghi), Google, DuckDuckGo e Twitch per le icone di «App e pay TV» "
-            "e pietrodefilippis.it per controllare gli aggiornamenti.",))
+            f"<b>{AVVISO_LISTE}</b>", rete))
     except Exception:
         pass
 
