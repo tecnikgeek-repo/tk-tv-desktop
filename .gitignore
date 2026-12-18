@@ -8,3 +8,8 @@ build/
 assets/tk-tv.icns
 build-licenze/
 .venv-linux/
+compilato/
+msix/
+msix-risorse/
+msix-priconfig.xml
+prove/

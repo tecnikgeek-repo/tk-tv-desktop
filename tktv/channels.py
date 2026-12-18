@@ -595,7 +595,7 @@ class ChannelsPage(QWidget):
         for key, label, items in self.sections():
             if key == "preferiti" and not items:
                 continue
-            if key == "generalisti" and not items and LINGUA != "it":
+            if key == "generalisti" and not items and (LINGUA != "it" or da_store()):
                 continue  # i generalisti sono i canali nazionali italiani: fuori d'Italia di solito non ci sono
             if key.startswith("g:") and label.lower() in labels:
                 continue  # gruppo della playlist con lo stesso nome di una sezione (es. «Generalisti»)

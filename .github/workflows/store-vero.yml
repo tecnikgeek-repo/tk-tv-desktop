@@ -1,0 +1,67 @@
+name: Pacchetto per il Microsoft Store
+# Pacchetto con l'identità assegnata dal Partner Center (tk-tv). Parte con un tag store-v<versione>:
+# non pubblica niente: il file .msix si scarica dagli artefatti e si carica nel Partner Center.
+on:
+  push:
+    tags: ['store-v*']
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      STORE_NOME: TecnikGeek.tk-tv
+      STORE_EDITORE: CN=7EBF68B0-745D-4850-B7D9-CBF30FCE0DDC
+      STORE_EDITORE_VISIBILE: TecnikGeek
+      STORE_TITOLO: tk-tv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install "pyside6-essentials==6.12.*" python-vlc certifi nuitka
+      - name: Controllo delle traduzioni
+        run: python tests/prova_lingue.py
+      - name: Compilazione con Nuitka
+        run: python pacchetti/nuitka/fai_nuitka.py
+      - name: Prova del programma compilato (interfaccia, video vero nella finestra)
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $exe = "compilato\tk-tv\tk-tv.exe"
+          $env:TKTV_PROFILE = 'collaudo'
+          foreach ($l in 'en','fr','es','ru','zh','it') {
+            $env:TKTV_LINGUA = $l; $f = "$PWD\dist\lingua-$l.png"
+            $p = Start-Process $exe -ArgumentList '--selftest',"`"$f`"" -PassThru
+            if (-not $p.WaitForExit(120000)) { throw "non risponde in $l" }
+            if (Test-Path "$f.err") { throw "libVLC non parte: $(Get-Content "$f.err")" }
+            if (-not (Test-Path $f)) { throw "selftest fallito in $l" }
+          }
+          $env:TKTV_PROFILE = 'selftest'
+          $p = Start-Process $exe -ArgumentList '--selftest-video',"`"$PWD\tests\prova.ts`"","`"$PWD\dist\video.txt`"" -PassThru
+          if (-not $p.WaitForExit(150000)) { throw "la prova del video non risponde" }
+          Get-Content dist\video.txt -Encoding utf8
+          if ((Get-Content dist\video.txt -Raw) -notmatch '^OK') { throw "il video non parte" }
+      - name: Pacchetto Store
+        shell: pwsh
+        run: |
+          python pacchetti/store/fai_msix.py
+          if ($LASTEXITCODE -ne 0) { throw "pacchetto non riuscito" }
+          Get-ChildItem dist\*.msix | ForEach-Object { "$($_.Name) $([math]::Round($_.Length/1MB,1)) MB" }
+      - name: Controllo di certificazione Microsoft (WACK)
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          $k = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          & $k reset | Out-Null
+          & $k test -appxpackagepath (Get-ChildItem dist\*.msix)[0].FullName -reportoutputpath "$PWD\dist\wack.xml"
+          [xml]$x = Get-Content "$PWD\dist\wack.xml"
+          "ESITO GENERALE: $($x.REPORT.OVERALL_RESULT)"
+          $x.SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText) | opz=$($_.OPTIONAL) | $($_.NAME)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-vero
+          retention-days: 30
+          path: dist/

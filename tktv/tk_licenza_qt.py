@@ -846,6 +846,9 @@ class CaffeDialog(_Centrata, QDialog):
             caffe.clicked.connect(self._offerto)
             riga.addWidget(caffe)
         lay.addLayout(riga)
+        for b in self.findChildren(QPushButton):
+            b.ensurePolished()
+        self.setFixedWidth(max(440, riga.sizeHint().width() + 48))  # in spagnolo e francese i tre pulsanti sono più larghi
 
     def _offerto(self):
         self.lic.ricorda("caffe_offerto", time.time())

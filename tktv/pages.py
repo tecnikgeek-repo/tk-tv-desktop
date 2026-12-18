@@ -286,6 +286,7 @@ class SettingsPage(QWidget):
         card.setFixedWidth(620)
         lay.addLayout(_card_label(T("Lingua"), S.ICO_LANG))
         self.lingua_btn = QPushButton()
+        self.lingua_btn.setStyleSheet("QPushButton::menu-indicator { image: none; width: 0; }")  # la freccia è nel testo
         self.lingua_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.lingua_menu = QMenu(self.lingua_btn)
         self.lingua_btn.setMenu(self.lingua_menu)
