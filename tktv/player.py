@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QToolButton, QVBoxLa
 from tktv import engine
 from tktv import style as S
 from tktv.lingua import T
+from tktv.util import tasto
 
 CONTROLS_TIMEOUT_MS = 4000
 CONNECT_TIMEOUT_MS = 25000
@@ -676,7 +677,7 @@ class PlayerPage(QWidget):
 
     # ------------------------------------------------------------ tastiera
     def keyPressEvent(self, e):
-        k = e.key()
+        k = tasto(e)
         if Qt.Key.Key_0 <= k <= Qt.Key.Key_9:
             self._digit(chr(k))
         elif k in (Qt.Key.Key_Up, Qt.Key.Key_PageUp, Qt.Key.Key_MediaPrevious, Qt.Key.Key_Left):

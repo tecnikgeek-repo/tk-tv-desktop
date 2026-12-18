@@ -17,7 +17,7 @@ from tktv.lingua import T
 from tktv.ms_store import da_store
 from tktv.util import resource_path
 
-COMPUTER = "Mac" if sys.platform == "darwin" else "PC"
+COMPUTER = "Mac" if sys.platform == "darwin" else T("PC")
 SISTEMA = "Mac" if sys.platform == "darwin" else "Linux" if sys.platform.startswith("linux") else "Windows"
 
 

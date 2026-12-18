@@ -136,7 +136,7 @@ def download(url):
             with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
                 data = resp.read()
         except urllib.error.HTTPError as exc:
-            raise RuntimeError(T("Errore HTTP {0}", exc.code)) from None
+            raise RuntimeError(T("Il server non ha dato la lista (errore {0})", exc.code)) from None
         except urllib.error.URLError:
             raise RuntimeError(T("Server non raggiungibile: controlla il link e la connessione")) from None
         except TimeoutError:

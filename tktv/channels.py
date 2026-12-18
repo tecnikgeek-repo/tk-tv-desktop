@@ -15,6 +15,7 @@ from tktv.lingua import LINGUA, T
 from tktv.ms_store import da_store
 from tktv.playlist import Channel, generalisti
 from tktv.streaming import CATALOGO, AppStreaming
+from tktv.util import tasto
 
 # versione dello Store: niente scorciatoie a servizi di terzi (marchi e loghi altrui, pay TV): solo le liste dell'utente
 APP_ESTERNE = () if da_store() else tuple(CATALOGO)
@@ -686,7 +687,7 @@ class ChannelsPage(QWidget):
         menu.exec(pos)
 
     def keyPressEvent(self, e):
-        if e.key() == Qt.Key.Key_F and e.modifiers() & Qt.KeyboardModifier.ControlModifier:
+        if tasto(e) == Qt.Key.Key_F and e.modifiers() & Qt.KeyboardModifier.ControlModifier:
             self.search.setFocus()
             self.search.selectAll()
             return

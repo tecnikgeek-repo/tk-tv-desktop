@@ -18,7 +18,7 @@ AVVISO_TITOLO = T("tk-tv è solo un lettore")
 AVVISO_TESTO = T("Non contiene e non fornisce canali né liste. Sei l'unico responsabile delle liste e dei contenuti "
                  "che usi: usa solo canali che hai il diritto di vedere.")
 AVVISO_FINE = T("Siamo contro la pirateria.")
-AVVISO_LISTE = f"{AVVISO_TITOLO}: {AVVISO_TESTO[0].lower()}{AVVISO_TESTO[1:]} {AVVISO_FINE}"
+AVVISO_LISTE = T("{0}: {1} {2}", AVVISO_TITOLO, AVVISO_TESTO[0].lower() + AVVISO_TESTO[1:], AVVISO_FINE)
 
 
 def crea_licenza(versione):

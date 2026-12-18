@@ -46,6 +46,14 @@ def human_size(n):
         n /= 1024.0
 
 
+def tasto(e):
+    """Tasto premuto. Con la tastiera in cirillico Qt dà la lettera russa: su Windows vale il tasto latino (F, R, T…)."""
+    k = int(e.key())
+    if sys.platform == "win32" and 0x7f < k < 0x01000000 and 0x41 <= e.nativeVirtualKey() <= 0x5a:
+        return e.nativeVirtualKey()
+    return k
+
+
 # --------------------------------------------------------------------------- solo Linux
 LINUX_DESKTOP_ID = "tk-tv"  # nome del file .desktop = app_id/WM_CLASS della finestra (icona nella barra)
 
