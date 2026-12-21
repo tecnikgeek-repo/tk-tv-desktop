@@ -171,5 +171,6 @@ def build(argv):
     app.setFont(font)
     from tktv.tk_licenza_qt import stile_caselle_globale
     app.setStyleSheet(QSS + stile_caselle_globale())
-    app.setWindowIcon(app_icon())
+    if sys.platform != "darwin":  # sul Mac il Dock usa l'icona del pacchetto, quella col margine giusto
+        app.setWindowIcon(app_icon())
     return app, MainWindow()

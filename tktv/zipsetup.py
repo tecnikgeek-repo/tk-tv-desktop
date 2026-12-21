@@ -5,6 +5,7 @@ Evita i blocchi di antivirus (Avast CyberCapture) e Smart App Control sugli exe 
 import ctypes
 import os
 import shutil
+import sys
 import subprocess
 import threading
 import time
@@ -270,7 +271,8 @@ def run(argv):
     app.setStyle("Fusion")
     from tktv.tk_licenza_qt import stile_caselle_globale
     app.setStyleSheet(S.QSS + stile_caselle_globale())
-    app.setWindowIcon(app_icon())
+    if sys.platform != "darwin":  # sul Mac il Dock usa l'icona del pacchetto, quella col margine giusto
+        app.setWindowIcon(app_icon())
 
     class Bridge(QObject):
         progress = Signal(int, str)
