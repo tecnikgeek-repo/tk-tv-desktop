@@ -3,7 +3,7 @@
 Stesso schema di tk-pdf. Windows: il pacchetto è uno ZIP che uno script con soli strumenti di sistema
 (cmd, tar, reg) sostituisce alla cartella installata, così Smart App Control non deve valutare
 nessun eseguibile nuovo. Mac: un .dmg da cui uno script bash copia «TK TV.app» al posto di quella
-installata. Linux: il nuovo file AppImage sostituisce quello in uso (libreria comune tk_linux).
+installata. Linux: il nuovo pacchetto .deb si installa con la password del computer (libreria comune tk_linux).
 In caso di errore resta la versione precedente.
 """
 import hashlib
@@ -162,7 +162,7 @@ def platform_key():
         # sotto Rosetta platform.machine() dice x86_64: arriva la stessa build che sta girando
         return "mac-arm64" if platform.machine() == "arm64" else "mac-x86_64"
     if IS_LINUX:
-        return tk_linux.chiave_piattaforma()  # linux-x86_64
+        return tk_linux.chiave_piattaforma()  # linux-deb-x86_64 col .deb (linux-x86_64 con la vecchia AppImage)
     return "windows"
 
 

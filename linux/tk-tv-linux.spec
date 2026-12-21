@@ -1,6 +1,6 @@
 # -*- mode: python -*-
 # PyInstaller: crea la cartella «dist/tk-tv» per Linux, poi build_linux.sh ci aggiunge libVLC (vlc/) e la mette
-# nell'AppImage. Uso: pyinstaller --noconfirm --clean linux/tk-tv-linux.spec
+# nel pacchetto .deb (crea_deb.sh). Uso: pyinstaller --noconfirm --clean linux/tk-tv-linux.spec
 # libVLC NON passa da PyInstaller: linux/includi_vlc.py la prepara (pacchetti Ubuntu, RUNPATH relativo, cache dei
 # plugin) e build_linux.sh la copia con «cp -a» (date intatte: plugins.dat resta valido).
 import glob

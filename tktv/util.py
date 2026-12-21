@@ -50,7 +50,7 @@ LINUX_DESKTOP_ID = "tk-tv"  # nome del file .desktop = app_id/WM_CLASS della fin
 
 
 def install_linux_menu():
-    """Linux: voce «tk-tv» nel menu delle applicazioni con l'icona (si corregge da sola se l'AppImage si sposta)."""
+    """Linux: voce «tk-tv» nel menu delle applicazioni con l'icona (punta al programma installato, /usr/bin/tk-tv col .deb)."""
     from tktv import APP_TITLE, tk_linux
     icona = resource_path(os.path.join("assets", "tk-tv-512.png"))  # creata da linux/build_linux.sh
     if not os.path.isfile(icona):

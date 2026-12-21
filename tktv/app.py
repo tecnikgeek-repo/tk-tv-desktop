@@ -43,7 +43,7 @@ def _refresh_install():
 
 
 def _linux_menu():
-    """Linux: voce nel menu delle applicazioni con l'icona (solo dall'AppImage; si corregge se il file si sposta)."""
+    """Linux: voce nel menu delle applicazioni con l'icona (solo dal programma installato, /usr/bin/tk-tv col .deb)."""
     import threading
 
     def work():

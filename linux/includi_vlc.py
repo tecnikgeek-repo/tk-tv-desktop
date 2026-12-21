@@ -1,4 +1,4 @@
-"""libVLC per l'AppImage di tk-tv, presa dai pacchetti Ubuntu (VideoLAN non distribuisce una libVLC portabile per
+"""libVLC per il pacchetto .deb di tk-tv, presa dai pacchetti Ubuntu (VideoLAN non distribuisce una libVLC portabile per
 Linux). Solo libreria standard; da eseguire su Ubuntu (runner ubuntu-22.04 o PC di casa) senza installare niente:
 i pacchetti si scaricano con «apt-get download» e si aprono con «dpkg-deb -x».
 
@@ -405,8 +405,8 @@ def cmd_vlc(dest, lavoro, licenze, qt_xcb):
              "libVLC, i suoi plugin e le librerie che non ci sono su ogni Ubuntu, così come li distribuisce Ubuntu",
              "(sorgenti: https://launchpad.net/ubuntu/+source/<pacchetto sorgente> e i link nei file copyright).",
              "Ogni pacchetto resta sotto la sua licenza: testo completo in deb-<pacchetto>-copyright.txt.",
-             "Le librerie sono file separati in usr/lib/tk-tv/_internal/vlc dentro l'AppImage",
-             "(«tk-tv-….AppImage --appimage-extract»): si possono sostituire con versioni ricompilate.", ""]
+             "Le librerie sono file separati installati dal pacchetto .deb in /usr/lib/tk-tv/_internal/vlc:",
+             "si possono sostituire con versioni ricompilate.", ""]
     for pkg in sorted(usati):
         if pkg.startswith("("):
             righe.append(f"{pkg}: {', '.join(sorted(usati[pkg]))}")

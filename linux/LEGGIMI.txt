@@ -1,17 +1,14 @@
 tk-tv per Linux — installazione
 ===============================
 
-Funziona su Ubuntu 22.04 o più recente (e sulle distribuzioni simili), computer a 64 bit (x86_64).
-Il motore video è già dentro il programma: non serve installare VLC né altro.
+Funziona su Ubuntu 22.04 o più recente e su Debian 12 o più recente, computer a 64 bit (amd64).
+Il motore video è già dentro il programma: non serve installare VLC.
 
-1. Scarica il file «tk-tv-player-linux-<versione>-x86_64.AppImage» e mettilo dove vuoi tenerlo,
-   per esempio nella cartella «Applicazioni» della tua home.
-2. Rendilo avviabile: tasto destro sul file → Proprietà → attiva «Esegui come programma»
-   (oppure da Terminale: chmod +x tk-tv-player-linux-*.AppImage).
-3. Aprilo con un doppio clic. Al primo avvio tk-tv si aggiunge da solo al menu delle applicazioni,
-   con la sua icona: dalla volta dopo lo trovi lì.
+1. Scarica il file «tk-tv-<versione>-amd64.deb».
+2. Aprilo con un doppio clic: si apre «App Center» (o «Software»), premi «Installa» e scrivi la password
+   del computer. Da Terminale: sudo apt install ./tk-tv-*-amd64.deb
+3. tk-tv ora è nel menu delle applicazioni, con la sua icona.
 
-Se non si apre e il Terminale dice che manca FUSE: sudo apt install fuse3 (su Ubuntu c'è già).
 Su Wayland (Ubuntu, Fedora…) tk-tv usa XWayland, che il desktop avvia da solo: il video e i comandi
 sopra il video hanno bisogno di finestre X11.
 
@@ -28,9 +25,12 @@ Il nome tk-tv e il logo non sono coperti dalla licenza: una versione modificata 
 
 I tuoi dati (restano sul computer)
 - Link della lista, preferiti e impostazioni: ~/.local/share/tk-tv-player
-- Aggiornamenti: tk-tv sostituisce da solo il file AppImage con la versione nuova (firmata).
-- Per togliere tutto: cancella il file AppImage (la voce del menu sparisce) e la cartella
-  ~/.local/share/tk-tv-player.
+- Aggiornamenti: quando esce una versione nuova tk-tv la scarica, ne controlla la firma e chiede la
+  password del computer per installarla.
+- Per togliere il programma: App Center → «Installate» → tk-tv → «Rimuovi» (da Terminale:
+  sudo apt remove tk-tv). Per togliere anche i dati: la cartella ~/.local/share/tk-tv-player.
+- Avevi la versione AppImage? Installa il .deb e cancella il file .AppImage: lista, preferiti e
+  impostazioni restano.
 
 Cosa va in rete
 - Gli indirizzi della tua lista (canali e loghi).

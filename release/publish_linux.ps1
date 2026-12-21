@@ -1,7 +1,8 @@
 # Pubblica tk-tv per Linux: chi ce l'ha la riceve con l'aggiornamento automatico (manifest tk-tv-player-linux.json).
 # Uso:  powershell -ExecutionPolicy Bypass -File release\publish_linux.ps1 -Notes "Novita 1|Novita 2"
 # Prerequisiti: VERSION alzata in tktv\__init__.py, commit fatto e inviato su main (la build gira su GitHub dal main:
-# .github\workflows\build-linux.yml crea l'AppImage, lo collauda e lo mette nella release v<versione>).
+# .github\workflows\build-linux.yml crea il .deb, lo collauda e lo mette nella release v<versione>).
+# Linux = pacchetto .deb (Ubuntu 22.04+ e Debian 12+), voce linux-deb-x86_64 del manifest; l'AppImage non si fa piu.
 # Windows (release\publish.ps1) e Mac (release/publish_mac.sh) hanno i loro manifest: si pubblicano a parte.
 param([Parameter(Mandatory = $true)][string]$Notes)
 $ErrorActionPreference = 'Stop'
@@ -19,7 +20,7 @@ $remoteDir = "public_html/updates/$slug"
 $baseUrl = "https://pietrodefilippis.it/updates/$slug"
 $manifestUrl = "https://pietrodefilippis.it/updates/$slug.json"
 $tkApp = Join-Path $env:USERPROFILE 'Dropbox\CLAUDE\tk-software\tk-tv\Linux'
-$appName = "$slug-$version-x86_64.AppImage"
+$appName = "tk-tv-$version-amd64.deb"   # nome del pacchetto .deb: tk-tv
 Write-Host "== Pubblicazione tk-tv $version per Linux"
 
 if (git status --porcelain) { throw 'Ci sono modifiche non committate: fai commit prima di pubblicare' }
@@ -36,7 +37,7 @@ try {
     }
 } catch [System.Net.WebException] { Write-Host '   nessun manifest Linux precedente (prima pubblicazione)' }
 
-# --- build su GitHub (ubuntu-22.04): AppImage + selftest video + test aggiornamento firmato
+# --- build su GitHub (ubuntu-22.04): .deb + selftest video + test aggiornamento firmato
 gh workflow run build-linux.yml --repo $repo --ref main
 if ($LASTEXITCODE -ne 0) { throw 'Avvio della build Linux su GitHub non riuscito' }
 Start-Sleep -Seconds 5
@@ -53,22 +54,22 @@ if ($LASTEXITCODE -ne 0) { throw "Build Linux fallita: https://github.com/$repo/
 $linuxDir = Join-Path $root "dist\linux-$version"
 if (Test-Path $linuxDir) { Remove-Item -LiteralPath $linuxDir -Recurse -Force }
 New-Item -ItemType Directory -Force $linuxDir | Out-Null
-gh release download "v$version" --repo $repo --dir $linuxDir --pattern '*.AppImage' --clobber
-if ($LASTEXITCODE -ne 0) { throw "Download dell'AppImage dalla release v$version fallito" }
-$appImage = Join-Path $linuxDir $appName
-if (-not (Test-Path $appImage)) { throw "Manca $appName nella release v$version" }
+gh release download "v$version" --repo $repo --dir $linuxDir --pattern '*.deb' --clobber
+if ($LASTEXITCODE -ne 0) { throw "Download del .deb dalla release v$version fallito" }
+$deb = Join-Path $linuxDir $appName
+if (-not (Test-Path $deb)) { throw "Manca $appName nella release v$version" }
 
-# --- manifest (chiave linux-x86_64)
+# --- manifest (chiave linux-deb-x86_64)
 $manifest = [ordered]@{
     name    = 'tk-tv'
     version = $version
     date    = (Get-Date -Format 'dd/MM/yyyy')
     notes   = $noteList
 }
-$manifest['linux-x86_64'] = [ordered]@{
+$manifest['linux-deb-x86_64'] = [ordered]@{
     url    = "$baseUrl/$appName"
-    sha256 = (Get-FileHash $appImage -Algorithm SHA256).Hash.ToLower()
-    size   = (Get-Item $appImage).Length
+    sha256 = (Get-FileHash $deb -Algorithm SHA256).Hash.ToLower()
+    size   = (Get-Item $deb).Length
 }
 $manifestFile = Join-Path $env:TEMP "$slug.json"
 [IO.File]::WriteAllText($manifestFile, ($manifest | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
@@ -81,13 +82,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Firma del manifest non riuscita: niente pubbli
 Write-Host '   caricamento sul server...'
 ssh -n -F $sshConfig pietrodefilippis "mkdir -p ~/$remoteDir/old"
 if ($LASTEXITCODE -ne 0) { throw 'Collegamento al server non riuscito' }
-scp -q -F $sshConfig $appImage "pietrodefilippis:~/$remoteDir/"
+scp -q -F $sshConfig $deb "pietrodefilippis:~/$remoteDir/"
 if ($LASTEXITCODE -ne 0) { throw "Upload fallito: $appName" }
 scp -q -F $sshConfig $manifestFile "pietrodefilippis:~/public_html/updates/$slug.json.new"
 if ($LASTEXITCODE -ne 0) { throw 'Upload del manifest fallito' }
-# archivia le versioni precedenti (tiene solo la penultima in old/), poi attiva il manifest
+# archivia le versioni precedenti, .deb e vecchie AppImage (tiene solo la penultima in old/), poi attiva il manifest
 $remote = @'
-cd ~/__DIR__ && move=; for f in __SLUG__-*; do [ $f = __NAME__ ] || move=$move' '$f; done; if [ ${#move} -gt 0 ]; then rm -f old/*; mv -f $move old/; fi; chmod 644 __NAME__ ~/public_html/updates/__SLUG__.json.new && mv -f ~/public_html/updates/__SLUG__.json.new ~/public_html/updates/__SLUG__.json && ls -la ~/__DIR__ ~/__DIR__/old
+cd ~/__DIR__ && move=; for f in __SLUG__-* tk-tv-*.deb; do [ -e $f ] || continue; [ $f = __NAME__ ] || move=$move' '$f; done; if [ ${#move} -gt 0 ]; then rm -f old/*; mv -f $move old/; fi; chmod 644 __NAME__ ~/public_html/updates/__SLUG__.json.new && mv -f ~/public_html/updates/__SLUG__.json.new ~/public_html/updates/__SLUG__.json && ls -la ~/__DIR__ ~/__DIR__/old
 '@
 # NB: niente virgolette doppie nel comando remoto: PowerShell 5 le toglie passando l'argomento a ssh
 $remote = $remote.Replace('__DIR__', $remoteDir).Replace('__NAME__', $appName).Replace('__SLUG__', $slug).Trim()
@@ -98,8 +99,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Attivazione del manifest sul server fallita' }
 # --- verifica pubblica
 $check = Invoke-RestMethod "${manifestUrl}?t=$([DateTime]::Now.Ticks)" -TimeoutSec 15
 if ($check.version -ne $version) { throw "Il manifest pubblico non mostra $version" }
-$resp = Invoke-WebRequest $manifest['linux-x86_64'].url -Method Head -UseBasicParsing -TimeoutSec 30
-if ([int64]$resp.Headers['Content-Length'] -ne $manifest['linux-x86_64'].size) { throw "Dimensione errata online: $appName" }
+$resp = Invoke-WebRequest $manifest['linux-deb-x86_64'].url -Method Head -UseBasicParsing -TimeoutSec 30
+if ([int64]$resp.Headers['Content-Length'] -ne $manifest['linux-deb-x86_64'].size) { throw "Dimensione errata online: $appName" }
 Write-Host '   manifest e file online verificati'
 
 # --- codice sorgente di questa versione su GitHub (la build da main ha gia creato la release v<versione>)
@@ -111,9 +112,9 @@ if (-not (git tag -l "v$version")) {
     if ($LASTEXITCODE -ne 0) { throw "Invio del tag v$version a GitHub non riuscito" }
 }
 
-# --- cartella tk-software di Dropbox: Linux\ con solo l'ultima versione e il leggimi
+# --- cartella tk-software di Dropbox: Linux (.deb) con solo l'ultima versione e il leggimi
 New-Item -ItemType Directory -Force $tkApp | Out-Null
-Get-ChildItem $tkApp -File | Where-Object { $_.Name -like "$slug-*" -and $_.Name -ne $appName } | Remove-Item -Force
-Copy-Item $appImage $tkApp -Force
+Get-ChildItem $tkApp -File | Where-Object { ($_.Name -like "$slug-*" -or $_.Name -like "tk-tv-*.deb") -and $_.Name -ne $appName } | Remove-Item -Force
+Copy-Item $deb $tkApp -Force
 Copy-Item (Join-Path $root 'linux\LEGGIMI.txt') (Join-Path $tkApp 'Leggimi - installazione.txt') -Force
 Write-Host "== tk-tv $version per Linux pubblicato: chi ce l'ha installato lo ricevera al prossimo avvio (entro 12 ore)."

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Crea dist/tk-tv-player-linux-<versione>-<arch>.AppImage (Python, PySide6 e libVLC inclusi). Da eseguire su Ubuntu
-# (runner ubuntu-22.04 di GitHub o PC di casa): non installa niente nel sistema.
+# Crea dist/tk-tv-<versione>-<arch>.deb (Ubuntu 22.04+, Debian 12+; Python, PySide6 e libVLC inclusi). Da eseguire su
+# Ubuntu (runner ubuntu-22.04 di GitHub o PC di casa). Per le prove il .deb si installa (sudo senza password) e fuori
+# da GitHub alla fine si toglie.
 # libVLC: dai pacchetti Ubuntu (apt-get download + dpkg-deb -x, vedi linux/includi_vlc.py).
 # Uso: bash linux/build_linux.sh            (sul PC di casa: flock /tmp/tk-build.lock bash linux/build_linux.sh)
 # Usa al massimo METÀ dei processori (JOBS per cambiarlo): con tutti, sul PC di casa la memoria si riempie.
@@ -17,7 +18,6 @@ fi
 ARCH="$(uname -m)"
 PY="${PYTHON:-python3}"
 VERSION="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' tktv/__init__.py | tr -d '\r')"
-APPIMAGETOOL_VER="1.9.0"
 TOOLS="${TK_STRUMENTI_BUILD:-$HOME/.cache/tk-build}"
 echo "== tk-tv $VERSION per Linux ($ARCH), $JOBS processori"
 command -v ffmpeg >/dev/null || { echo "Serve ffmpeg per creare il video di prova del selftest"; exit 1; }
@@ -62,56 +62,50 @@ echo "   plugin VLC inclusi: $(find "$INTERNAL/vlc/plugins" -name '*_plugin.so' 
 echo "== controllo delle librerie (ldd)"
 python -I linux/includi_vlc.py controlla dist/tk-tv
 
-echo "== AppImage"
-APPDIR="build/AppDir"
-rm -rf "$APPDIR" && mkdir -p "$APPDIR/usr/lib"
-cp -a dist/tk-tv "$APPDIR/usr/lib/tk-tv"
-cat > "$APPDIR/AppRun" <<'EOF'
-#!/bin/sh
-HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/lib/tk-tv/tk-tv" "$@"
-EOF
-chmod 755 "$APPDIR/AppRun"
-cat > "$APPDIR/tk-tv.desktop" <<'EOF'
+echo "== pacchetto .deb"
+mkdir -p build/deb
+cat > build/deb/tk-tv.desktop <<'FINE'
 [Desktop Entry]
 Type=Application
 Name=tk-tv
 GenericName=Lettore TV
 Comment=Lettore della TV in diretta dalla tua lista M3U (TecnikGeek)
 Exec=tk-tv %U
+TryExec=/usr/bin/tk-tv
 Icon=tk-tv
 Terminal=false
 Categories=AudioVideo;Video;Player;TV;
+Keywords=tv;m3u;iptv;canali;diretta;lista;
 StartupWMClass=tk-tv
-EOF
-cp build/tk-tv-512.png "$APPDIR/tk-tv.png"
-ln -sf tk-tv.png "$APPDIR/.DirIcon"
+FINE
+# librerie «di base» che libVLC lascia al sistema (linux/includi_vlc.py): dipendenze del pacchetto, così apt le
+# installa se mancano (con le alternative per Ubuntu 24.04+ e Debian, dove alcuni nomi cambiano)
+export DEB_DIPENDENZE="libpulse0, libasound2t64 | libasound2, libharfbuzz0b, libfribidi0, libjpeg8 | libjpeg62-turbo, \
+librsvg2-2, libcairo2, libgssapi-krb5-2, libxfixes3, libx11-xcb1, libxcb-glx0, libxcb-randr0, libxcb-render0, libxcb-shm0, \
+libxcb-sync1, libxcb-xfixes0, libxcb-present0, libxcb-dri3-0, libxext6, libxi6, libwayland-client0, libwayland-cursor0, \
+libwayland-egl1"
+OUT="$(bash linux/crea_deb.sh dist/tk-tv tk-tv "$VERSION" build/deb/tk-tv.desktop build/tk-tv-512.png | tail -n 1)"
+[ -f "$OUT" ] || { echo "CREAZIONE DEB FALLITA"; exit 1; }
+echo "   (cartella $(du -sh dist/tk-tv | cut -f1), di cui libVLC $(du -sh build/vlc | cut -f1))"
 
-TOOL="$TOOLS/appimagetool-$APPIMAGETOOL_VER-$ARCH.AppImage"
-if [ ! -x "$TOOL" ]; then
-    mkdir -p "$TOOLS"
-    curl -fsSL -o "$TOOL.part" \
-        "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VER/appimagetool-$ARCH.AppImage"
-    chmod 755 "$TOOL.part" && mv "$TOOL.part" "$TOOL"
-fi
-OUT="dist/tk-tv-player-linux-$VERSION-$ARCH.AppImage"
-rm -f "$OUT"
-APPIMAGE_EXTRACT_AND_RUN=1 ARCH="$ARCH" "$TOOL" --no-appstream \
-    --mksquashfs-opt -processors --mksquashfs-opt "$JOBS" "$APPDIR" "$OUT" > build/appimagetool.log 2>&1 || {
-    tail -n 30 build/appimagetool.log; echo "CREAZIONE APPIMAGE FALLITA"; exit 1; }
-chmod 755 "$OUT"
-echo "== Creato $OUT ($(du -h "$OUT" | cut -f1); cartella $(du -sh dist/tk-tv | cut -f1), di cui libVLC $(du -sh build/vlc | cut -f1))"
+# le prove partono dal programma installato col .deb (serve sudo senza password: runner di GitHub o Ubuntu di casa)
+echo "== installazione del .deb"
+sudo -n apt-get install -y -q --allow-downgrades -o DPkg::Lock::Timeout=120 "$OUT" > build/installa-deb.log 2>&1 || {
+    tail -n 20 build/installa-deb.log; echo "INSTALLAZIONE DEL DEB FALLITA"; exit 1; }
+PROG=/usr/bin/tk-tv
 
-echo "== selftest (dal file AppImage): interfaccia + libVLC"
+echo "== selftest (dal programma installato): interfaccia + libVLC"
 SHOT="$ROOT/dist/selftest-linux-$ARCH.png"
 rm -f "$SHOT" "$SHOT.err"
-TKTV_PROFILE=selftest QT_QPA_PLATFORM=offscreen timeout 90 "$OUT" --selftest "$SHOT" || true
+TKTV_PROFILE=selftest QT_QPA_PLATFORM=offscreen timeout 90 "$PROG" --selftest "$SHOT" || true
 [ -f "$SHOT.err" ] && { echo "SELFTEST: libVLC non parte - $(cat "$SHOT.err")"; exit 1; }
 [ -f "$SHOT" ] || { echo "SELFTEST FALLITO: il programma non si avvia"; exit 1; }
 echo "   interfaccia OK"
 rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/tk-tv-player-selftest"
 
-PROVA_BASE="libpulse0 libasound2t64 libharfbuzz0b libfribidi0 libjpeg8 librsvg2-2 libcairo2 libgssapi-krb5-2 libxfixes3 libx11-xcb1 libxcb-glx0 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-present0 libxcb-dri3-0 libxext6 libxi6 libwayland-client0 libwayland-cursor0 libwayland-egl1" \
+# PROVA_BASE: le librerie di base che ogni desktop ha già, con nomi uguali su Ubuntu e Debian (libasound e libjpeg
+# cambiano nome: le porta il .deb con le sue dipendenze)
+PROVA_BASE="libpulse0 libharfbuzz0b libfribidi0 librsvg2-2 libcairo2 libgssapi-krb5-2 libxfixes3 libx11-xcb1 libxcb-glx0 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-present0 libxcb-dri3-0 libxext6 libxi6 libwayland-client0 libwayland-cursor0 libwayland-egl1" \
     bash linux/prova_x11.sh "$OUT" --selftest FOTO
 
 echo "== selftest video: riproduce qualche secondo di un video di prova generato ora"
@@ -123,58 +117,54 @@ ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1280x720:rate=25" -f lavfi 
     -t 25 -c:v mpeg2video -q:v 4 -c:a mp2 -f mpegts "$PROVA"
 VTXT="$ROOT/dist/selftest-video-linux-$ARCH.txt"
 rm -f "$VTXT"
-QT_QPA_PLATFORM=offscreen timeout 120 "$OUT" --selftest-video "$PROVA" "$VTXT" > /dev/null 2>&1 || true
+QT_QPA_PLATFORM=offscreen timeout 120 "$PROG" --selftest-video "$PROVA" "$VTXT" > /dev/null 2>&1 || true
 cat "$VTXT" 2>/dev/null || true
 grep -q "^OK" "$VTXT" 2>/dev/null || { echo "SELFTEST VIDEO FALLITO"; exit 1; }
 if [ "${TK_SELFTEST_FINESTRA:-0}" = "1" ] && [ -n "${DISPLAY:-}" ]; then
     echo "== selftest video nella finestra vera (X11/XWayland, si chiude da sola)"
     WTXT="$ROOT/dist/selftest-video-finestra-linux-$ARCH.txt"
     rm -f "$WTXT"
-    env -u QT_QPA_PLATFORM timeout 120 "$OUT" --selftest-video "$PROVA" "$WTXT" > /dev/null 2>&1 || true
+    env -u QT_QPA_PLATFORM timeout 120 "$PROG" --selftest-video "$PROVA" "$WTXT" > /dev/null 2>&1 || true
     cat "$WTXT" 2>/dev/null || true
     grep -q "^OK" "$WTXT" 2>/dev/null || { echo "SELFTEST VIDEO IN FINESTRA FALLITO"; exit 1; }
 fi
 
 if [ "${SKIP_UPDATE_TEST:-0}" != "1" ]; then
-    echo "== test aggiornamento automatico (manifest finto 99.0.0 firmato -> sostituzione del file AppImage)"
+    echo "== test aggiornamento automatico (manifest finto 99.0.0 firmato -> .deb installato dal programma)"
     WORK="$(mktemp -d)"
-    TESTAPP="$WORK/Programmi/tk-tv.AppImage"     # copia «installata» che deve essere sostituita
-    mkdir -p "$(dirname "$TESTAPP")"
-    cp "$OUT" "$TESTAPP"
-    BEFORE="$(stat -c %i "$TESTAPP")"
-    COPY="$WORK/tk-tv-nuova.AppImage"
-    cp "$OUT" "$COPY"   # lo script di aggiornamento cancella il file usato
-    SHA="$(sha256sum "$COPY" | cut -d' ' -f1)"
-    SIZE="$(stat -c %s "$COPY")"
+    chmod 755 "$WORK"
+    NUOVO="$(DEB_USCITA="$WORK" bash linux/crea_deb.sh dist/tk-tv tk-tv 99.0.0 build/deb/tk-tv.desktop build/tk-tv-512.png | tail -n 1)"
+    SHA="$(sha256sum "$NUOVO" | cut -d' ' -f1)"
+    SIZE="$(stat -c %s "$NUOVO")"
     MANIFEST="$WORK/tk-tv-player-linux.json"
-    printf '{"version":"99.0.0","notes":["test"],"linux-%s":{"url":"file://%s","sha256":"%s","size":%s}}' \
-        "$ARCH" "$COPY" "$SHA" "$SIZE" > "$MANIFEST"
+    printf '{"version":"99.0.0","notes":["test"],"linux-deb-%s":{"url":"file://%s","sha256":"%s","size":%s}}' \
+        "$ARCH" "$NUOVO" "$SHA" "$SIZE" > "$MANIFEST"
     # aggiornamenti firmati: chiave usa e getta solo per questo test (la vera resta sul PC di Pietro);
     # lo slug è il nome del manifest, come in updater.SLUG
     read -r SEME PUB <<< "$(python mac/firma_aggiornamenti.py prova)"
     TK_FIRMA_SEME_PROVA="$SEME" python mac/firma_aggiornamenti.py firma --slug tk-tv-player-linux "$MANIFEST"
     export XDG_DATA_HOME="$WORK/dati"   # log del test e dati di prova fuori da quelli veri
     LOGT="$XDG_DATA_HOME/tk-tv-player/update-test.log"
+    LOGA="$XDG_DATA_HOME/tk-tv-player/aggiornamento.log"
     # prima la prova contraria: manifest firmato con un'altra chiave = rifiutato
     read -r _ ALTRA <<< "$(python mac/firma_aggiornamenti.py prova)"
-    TK_AGGIORNAMENTI_PROVA="$ALTRA" "$TESTAPP" --update-test "file://$MANIFEST" --no-relaunch || true
+    TK_AGGIORNAMENTI_PROVA="$ALTRA" "$PROG" --update-test "file://$MANIFEST" --no-relaunch || true
     grep -q "rifiutato" "$LOGT" || { cat "$LOGT"; echo "TEST FIRMA FALLITO: accettato con la chiave sbagliata"; exit 1; }
-    [ "$(stat -c %i "$TESTAPP")" = "$BEFORE" ] || { echo "TEST FIRMA FALLITO: file sostituito"; exit 1; }
-    TK_AGGIORNAMENTI_PROVA="$PUB" "$TESTAPP" --update-test "file://$MANIFEST" --no-relaunch
-    AFTER="$BEFORE"
-    for _ in $(seq 1 120); do
-        AFTER="$(stat -c %i "$TESTAPP" 2>/dev/null || echo "$BEFORE")"
-        [ "$AFTER" != "$BEFORE" ] && [ ! -f "$COPY" ] && break
+    [ "$(dpkg-query -W -f='${Version}' tk-tv)" = "$VERSION" ] || { echo "TEST FIRMA FALLITO: pacchetto sostituito"; exit 1; }
+    TK_AGGIORNAMENTI_PROVA="$PUB" TK_DEB_PROVA_SUDO=1 "$PROG" --update-test "file://$MANIFEST" --no-relaunch
+    INSTALLATA=""
+    for _ in $(seq 1 180); do
+        INSTALLATA="$(dpkg-query -W -f='${Version}' tk-tv 2>/dev/null || true)"
+        [ "$INSTALLATA" = "99.0.0" ] && grep -q "^fine" "$LOGA" 2>/dev/null && break
         sleep 1
     done
-    sleep 1
-    cat "$LOGT" "$XDG_DATA_HOME/tk-tv-player/aggiornamento.log" 2>/dev/null || true
+    cat "$LOGT" "$LOGA" 2>/dev/null || true
     unset XDG_DATA_HOME
-    if [ "$AFTER" = "$BEFORE" ] || [ ! -x "$TESTAPP" ] || ! cmp -s "$TESTAPP" "$OUT"; then
-        echo "TEST AGGIORNAMENTO FALLITO"
-        exit 1
-    fi
+    [ "$INSTALLATA" = "99.0.0" ] || { echo "TEST AGGIORNAMENTO FALLITO (installata: $INSTALLATA)"; exit 1; }
+    sudo -n apt-get install -y -q --allow-downgrades -o DPkg::Lock::Timeout=120 "$OUT" > /dev/null 2>&1
     rm -rf "$WORK" "${TMPDIR:-/tmp}/tk-tv-player-update"
-    echo "   aggiornamento OK (file AppImage sostituito, firma sbagliata rifiutata)"
+    echo "   aggiornamento OK (.deb 99.0.0 installato dal programma, firma sbagliata rifiutata)"
 fi
+# fuori da GitHub (Ubuntu di casa) il pacchetto della prova non resta installato: TK_TIENI_DEB=1 per tenerlo
+if [ -z "${GITHUB_ACTIONS:-}" ] && [ "${TK_TIENI_DEB:-0}" != "1" ]; then sudo -n apt-get remove -y -q tk-tv >/dev/null 2>&1 || true; fi
 echo "== Fatto: $OUT"

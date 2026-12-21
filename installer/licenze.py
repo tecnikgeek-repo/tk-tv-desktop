@@ -154,15 +154,7 @@ def main(argv):
             "  Licenza: GPL-2.0-or-later con eccezione per il bootloader (GPL-2.0.txt)",
             "  Sorgente: https://github.com/pyinstaller/pyinstaller",
         ]
-    if a.linux:
-        righe += [
-            "",
-            "AppImage runtime (avvio del file .AppImage)",
-            "  Licenza: MIT (MIT.txt); contiene libfuse (LGPL-2.1, LGPL-2.1.txt), squashfuse (BSD-2-Clause),",
-            "  zstd e zlib (BSD/zlib)",
-            "  Sorgente: https://github.com/AppImage/type2-runtime",
-        ]
-    elif not a.mac:
+    if not a.linux and not a.mac:
         righe += [
             "",
             "Microsoft Visual C++ Runtime (vcruntime140.dll, msvcp140.dll…)",
