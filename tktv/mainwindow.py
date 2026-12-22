@@ -4,7 +4,7 @@ import threading
 
 from PySide6.QtCore import QByteArray, QObject, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QMainWindow, QStackedWidget
+from PySide6.QtWidgets import QMainWindow, QMessageBox, QStackedWidget
 
 from tktv import APP_TITLE
 from tktv import playlist
@@ -40,6 +40,15 @@ class MainWindow(QMainWindow):
             vlc = T("non trovato")
         finestra = {}
 
+        def icona_desktop():
+            from tktv import tk_icona_store
+            try:
+                tk_icona_store.crea("tk-tv", "tk-tv - Lettore di liste M3U")
+                QMessageBox.information(finestra["d"], APP_TITLE, T("Icona creata sul Desktop."))
+            except OSError:
+                QMessageBox.warning(finestra["d"], APP_TITLE, T("Non riesco a creare l'icona sul Desktop: riprova, "
+                                                                "oppure apri il programma dal menu Start."))
+
         def tastiera():
             # chiude Informazioni e mostra la pagina con le scorciatoie di tastiera e mouse
             finestra["d"].accept()
@@ -53,6 +62,7 @@ class MainWindow(QMainWindow):
                   (T("Le tue impostazioni"), app_data_dir(), T("Il link della tua lista resta solo su questo computer."))],
             url_sorgente=URL_SORGENTE, cartella_licenze=pro.cartella_licenze(),
             su_aggiornamenti=None if da_store() else lambda: self.updates.check(manual=True),
+            su_icona_desktop=icona_desktop if da_store() else None,
             pulsanti=[(T("Tastiera e mouse"), tastiera)],
             altrove=(T("C'è anche per Android e iPhone"), "https://pietrodefilippis.it/app/"), parent=self)
         return finestra["d"]

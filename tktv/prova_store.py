@@ -23,6 +23,17 @@ def run(fase, cartella):
     prova("da_store", ms_store.da_store)
     prova("id_app", ms_store.id_app)
     prova("eseguibile", ms_store.eseguibile)
+
+    def icona():
+        from tktv import tk_icona_store
+        if not tk_icona_store.id_app():
+            return False
+        f = tk_icona_store.crea("tk-tv-prova", "prova")
+        ok = os.path.isfile(f)
+        if ok:
+            os.remove(f)
+        return ok
+    prova("icona_desktop", icona)
     prova("niente_servizi_di_terzi", lambda: not APP_ESTERNE)
     prova("certificati", lambda: len(playlist._ssl_context().get_ca_certs()) > 50)
     s = Store()

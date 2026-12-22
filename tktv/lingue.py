@@ -1128,6 +1128,20 @@ TESTI = {
         'Разработчик',
         '开发者',
     ),
+    'Icona creata sul Desktop.': (
+        'Icon created on the Desktop.',
+        'Icône créée sur le Bureau.',
+        'Icono creado en el escritorio.',
+        'Значок создан на рабочем столе.',
+        '已在桌面创建图标。',
+    ),
+    "Non riesco a creare l'icona sul Desktop: riprova, oppure apri il programma dal menu Start.": (
+        'I cannot create the Desktop icon: try again, or open the program from the Start menu.',
+        "Impossible de créer l'icône sur le Bureau\xa0: réessayez, ou ouvrez le programme depuis le menu Démarrer.",
+        'No puedo crear el icono en el escritorio: inténtalo de nuevo o abre el programa desde el menú Inicio.',
+        'Не удалось создать значок на рабочем столе: повторите попытку или откройте программу из меню «Пуск».',
+        '无法在桌面创建图标：请重试，或从“开始”菜单打开程序。',
+    ),
     'Icona sul Desktop': (
         'Desktop icon',
         'Icône sur le Bureau',

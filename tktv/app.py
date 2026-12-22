@@ -112,6 +112,11 @@ def main():
     engine.warm_up_async()
     if sys.platform == "win32" and not da_store():  # nello Store collegamenti e «App installate» li fa Windows
         QTimer.singleShot(2000, _refresh_install)
+    if da_store():  # nello Store Windows non mette l'icona sul desktop: la crea il programma, una volta sola
+        def icona_desktop():
+            from tktv import tk_icona_store
+            tk_icona_store.primo_avvio("tk-tv", "tk-tv - Lettore di liste M3U")
+        QTimer.singleShot(3000, icona_desktop)
     if IS_LINUX:
         QTimer.singleShot(1500, _linux_menu)
     from tktv import pro

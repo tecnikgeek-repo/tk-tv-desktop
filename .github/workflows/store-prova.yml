@@ -95,7 +95,7 @@ jobs:
           $b = Prova dopo
           $no = @()
           if ($v -notmatch '^OK') { $no += 'video nel pacchetto' }
-          foreach ($k in 'da_store','niente_servizi_di_terzi','certificati','lista_della_versione_zip','canali_della_versione_zip','resta_in_italiano','scrive_dati','prepara_plugin','motore_video') { if ($a.$k -ne $true) { $no += "prima: $k" } }
+          foreach ($k in 'da_store','niente_servizi_di_terzi','certificati','lista_della_versione_zip','canali_della_versione_zip','resta_in_italiano','scrive_dati','icona_desktop','prepara_plugin','motore_video') { if ($a.$k -ne $true) { $no += "prima: $k" } }
           foreach ($k in 'da_store','dati_conservati','motore_video') { if ($b.$k -ne $true) { $no += "dopo: $k" } }
           Get-AppxPackage TecnikGeek.tk-tv.Prova | Remove-AppxPackage
           if (-not (Test-Path "$env:APPDATA\tk-tv-player\playlist.m3u")) { $no += 'la disinstallazione ha toccato i dati della versione ZIP' }
