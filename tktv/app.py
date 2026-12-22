@@ -42,6 +42,22 @@ def _refresh_install():
     threading.Thread(target=work, daemon=True).start()
 
 
+def passa_allo_store(win):
+    """Solo la versione per Windows scaricata dal sito (installata o portatile): propone la versione dello Store."""
+    from tktv.updater import install_kind
+    if sys.platform != "win32" or install_kind() != "windows":
+        return False
+    from tktv import tk_passa_store
+    from tktv.uninstall import installata, togli_in_silenzio
+    settings = win.store.settings
+    if not tk_passa_store.da_proporre(settings):
+        return False
+    tk_passa_store.proponi(win, settings, nome="tk-tv", id_store="9P3CZCD1Z8FM", app_id="TkTv",
+                           colore="#e11d48", disinstalla=togli_in_silenzio, portatile=not installata(),
+                           prima_di_uscire=None)
+    return True
+
+
 def _linux_menu():
     """Linux: voce nel menu delle applicazioni con l'icona (solo dal programma installato, /usr/bin/tk-tv col .deb)."""
     import threading
@@ -111,8 +127,10 @@ def main():
     def dopo_il_benvenuto():
         # benvenuto (una volta sola) con la finestra già visibile: aggiornamenti e statistiche solo dopo la risposta
         pro.benvenuto(win)
-        # controllo aggiornamenti in background (al massimo ogni 12 ore)
-        QTimer.singleShot(5000, win.updates.check)
+        # tk-tv è nel Microsoft Store: la copia scaricata dal sito propone di passarci (poi si toglie da sola);
+        # senza passaggio da proporre, controllo aggiornamenti in background (al massimo ogni 12 ore)
+        if not passa_allo_store(win):
+            QTimer.singleShot(5000, win.updates.check)
         # segnale giornaliero in sottofondo: parte solo se l'utente ha detto sì alle statistiche
         if getattr(app, "licenza", None) is not None:
             QTimer.singleShot(6000, app.licenza.avvia)
