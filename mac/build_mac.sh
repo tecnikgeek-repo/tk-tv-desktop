@@ -17,7 +17,7 @@ UV="${UV:-$(command -v uv || echo "$HOME/.local/bin/uv")}"
 if [ ! -x .venv-mac/bin/python ]; then
     "$UV" venv -q --python 3.13 .venv-mac
 fi
-"$UV" pip install -q --python .venv-mac/bin/python "pyside6-essentials==6.11.*" python-vlc certifi pyinstaller
+"$UV" pip install -q --python .venv-mac/bin/python "pyside6-essentials==6.9.3" python-vlc certifi pyinstaller
 PY=.venv-mac/bin/python
 
 # --- libVLC dal dmg ufficiale (universale, firmato VideoLAN)
@@ -84,6 +84,8 @@ rm -f "$VLC_DST"/plugins/*.jar
 echo "   plugin VLC inclusi: $(ls "$VLC_DST"/plugins/*.dylib | wc -l | tr -d ' ')"
 
 # firma ad-hoc del bundle (le librerie VideoLAN restano con la loro firma)
+# Qt 6.9 e non più nuovo: è l'ultimo che va su macOS 12 (dal 6.10 serve macOS 13)
+.venv-mac/bin/python mac/controlla_macos_minimo.py "$APP"
 codesign --force --sign - "$APP"
 codesign --verify "$APP"
 

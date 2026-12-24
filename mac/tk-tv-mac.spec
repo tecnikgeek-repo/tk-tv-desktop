@@ -51,7 +51,7 @@ app = BUNDLE(
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "TecnikGeek - pietrodefilippis.it",
         "LSApplicationCategoryType": "public.app-category.entertainment",
-        "LSMinimumSystemVersion": "11.0",
+        "LSMinimumSystemVersion": "12.0",
         # i canali della playlist sono spesso http: senza questa chiave macOS li bloccherebbe (ATS)
         "NSAppTransportSecurity": {"NSAllowsArbitraryLoads": True},
     },
